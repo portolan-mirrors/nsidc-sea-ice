@@ -2,15 +2,21 @@
   "type": "Catalog",
   "stac_version": "1.1.0",
   "stac_extensions": [
-    "https://schemas.portolan-sdi.org/portolan/v0.2.0/schema.json"
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json"
   ],
-  "id": "example-catalog",
-  "title": "Example Catalog",
-  "description": "TODO(setup): one or two sentences saying what this catalog holds, who produced the data, and who it is for. A person and an agent both read this first.",
+  "id": "nsidc-sea-ice",
+  "title": "NOAA/NSIDC Sea Ice Concentration CDR, version 6",
+  "description": "Daily and monthly passive microwave sea ice concentration for the Arctic and the Antarctic since October 1978, from NOAA/NSIDC's Climate Data Record version 6 ([G02202](https://nsidc.org/data/g02202/versions/6)), as virtual Zarr stores over NSIDC's NetCDF files, which stay in place at NSIDC. A mirror by Portolan; read [AGENTS.md](AGENTS.md) before querying.",
   "links": [
     {
       "rel": "root",
       "href": "./catalog.json",
+      "type": "application/json",
+      "title": "NOAA/NSIDC Sea Ice Concentration CDR, version 6"
+    },
+    {
+      "rel": "self",
+      "href": "https://data.source.coop/portolan-mirrors/nsidc-sea-ice/catalog.json",
       "type": "application/json"
     },
     {
@@ -26,14 +32,71 @@
       "title": "Catalog agent guide"
     },
     {
+      "rel": "icon",
+      "href": "./_assets/icon.png",
+      "type": "image/png",
+      "title": "Catalog icon"
+    },
+    {
+      "rel": "child",
+      "href": "./north/collection.json",
+      "type": "application/json",
+      "title": "Sea ice concentration, Northern Hemisphere"
+    },
+    {
+      "rel": "child",
+      "href": "./south/collection.json",
+      "type": "application/json",
+      "title": "Sea ice concentration, Southern Hemisphere"
+    },
+    {
+      "rel": "via",
+      "href": "https://nsidc.org/data/g02202/versions/6",
+      "type": "text/html",
+      "title": "NSIDC data set page for G02202 version 6"
+    },
+    {
+      "rel": "canonical",
+      "href": "https://noaadata.apps.nsidc.org/NOAA/G02202_V6/stac/catalog.json",
+      "type": "application/json",
+      "title": "NSIDC's own STAC catalog"
+    },
+    {
+      "rel": "license",
+      "href": "https://www.usa.gov/government-works",
+      "type": "text/html",
+      "title": "U.S. Government Works: the license the data.gov record names"
+    },
+    {
+      "rel": "cite-as",
+      "href": "https://doi.org/10.7265/b18j-z797",
+      "type": "text/html",
+      "title": "Dataset DOI"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/nsidc-sea-ice/catalog.json",
+      "type": "text/html",
+      "title": "Open in the data browser"
+    },
+    {
       "rel": "vcs",
-      "href": "https://github.com/TODO(setup)",
+      "href": "https://github.com/portolan-mirrors/nsidc-sea-ice",
+      "type": "text/html",
       "title": "Source repository"
     },
     {
       "rel": "issues",
-      "href": "https://github.com/TODO(setup)/issues",
-      "title": "Issue tracker"
+      "href": "https://github.com/portolan-mirrors/nsidc-sea-ice/issues",
+      "type": "text/html",
+      "title": "Report a problem"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/nsidc-sea-ice",
+      "type": "text/html",
+      "title": "Hosting repository on Source Cooperative"
     }
-  ]
+  ],
+  "updated": "2026-12-25T06:27:56Z"
 }

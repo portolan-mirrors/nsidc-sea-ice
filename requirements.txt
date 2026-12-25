@@ -1,0 +1,18 @@
+# The build, sync and documented-example dependencies (CI installs these).
+aiohttp==3.14.5
+boto3==1.45.8
+duckdb==2.0.1
+fsspec==2026.9.0
+h5py==3.16.0
+kerchunk==0.2.10
+numcodecs==0.18.0
+numpy==2.5.5
+pyarrow==27.0.0
+pyproj==3.8.0
+pyyaml==6.0.5
+rasterio==1.5.2
+requests==2.34.2
+rustac==0.9.19
+ujson==6.1.0
+xarray==2026.12.0
+zarr==3.5.0

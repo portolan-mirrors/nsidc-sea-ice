@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Unit tests of the build tools on synthetic inputs (no network).
+
+Covers: the scan state's change detection and merge, the sync diff, the
+reference store builder's checks and layout, the item grouping, the md5
+multihash and the overview classes.
+
+Run: python3 tests/test_tools.py
+"""
+import base64
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+
+import assemble  # noqa: E402
+import build_refs  # noqa: E402
+import make_overview  # noqa: E402
+import scan  # noqa: E402
+import sync  # noqa: E402
+
+T0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
+ZA = {"shape": [1, 2, 3], "chunks": [1, 2, 3], "dtype": "|u1", "fill_value": 255, "order": "C",
+      "filters": [{"id": "zlib", "level": 4}], "compressor": None, "zarr_format": 2,
+      "dimension_separator": "."}
+
+
+def row(day: int, name: str | None = None, size: int = 100, **kw) -> dict:
+    d = assemble.day(day)
+    name = name or f"sic_psn25_{d:%Y%m%d}_am2_v06r00.nc"
+    r = {"pole": "north", "freq": "daily", "name": name,
+         "url": f"{build_refs.TEMPLATE}north/daily/{d.year}/{name}", "size": size, "mtime": T0,
+         "md5": "0" * 32, "time": day, "platform": "", "sensor": "", "date_created": "",
+         "source": "", "software": "", "has_mnf": True, "date": f"{d:%Y%m%d}",
+         "chunks": json.dumps({"cdr_seaice_conc": [10 + day, 5]}),
+         "meta": json.dumps({"cdr_seaice_conc": {"zarray": ZA, "zattrs": {"units": "1"}},
+                             "crs": {"zattrs": {}}, "x": {"zattrs": {}}, "y": {"zattrs": {}},
+                             "time": {"zattrs": {"units": "days since 1970-01-01"}},
+                             "": {"zattrs": {"title": "t"}}}),
+         "coords": json.dumps({"x": [0.0, 1.0, 2.0], "y": [1.0, 0.0]})}
+    r.update(kw)
+    return r
+
+
+def test_pending_and_merge():
+    a, b = row(20454), row(20455)
+    assert scan.pending([a, b], [a]) == [b]
+    b2 = dict(b, size=101)
+    assert scan.pending([a, b2], [a, b]) == [b2], "a resized file is rescanned"
+    merged = scan.merge([a, b2], [a, b], [b2])
+    assert [r["size"] for r in merged] == [100, 101]
+    assert scan.merge([a], [a, b], []) == [a], "a file gone upstream leaves the state"
+
+
+def test_diff():
+    a, b, c = row(20454), row(20455), row(20456)
+    d = sync.diff([a, dict(b, size=7)], [a, b, c])
+    assert (d["added"], d["changed"], d["removed"]) == (0, 1, 1)
+    assert sync.diff([a, b], [a, b])["added"] == 0
+
+
+def test_ancillary_check():
+    from meta import ANCILLARY
+    ok = {a["name"]: (a["mtime"], a["size"]) for a in ANCILLARY.values()}
+    assert sync.ancillary_changes(ok) == []
+    name = ANCILLARY["north"]["name"]
+    assert sync.ancillary_changes(dict(ok, **{name: (ok[name][0], 1)})), "a new size is caught"
+    assert sync.ancillary_changes({}), "a vanished file is caught"
+
+
+def test_build_refs():
+    rows = [row(20455), row(20454)]
+    doc, s = build_refs.build(rows, "north", "daily")
+    refs = doc["refs"]
+    assert s["files"] == 2 and s["first"] == "20260101"
+    assert json.loads(refs["cdr_seaice_conc/.zarray"])["shape"] == [2, 2, 3]
+    assert refs["cdr_seaice_conc/0.0.0"][1:] == [10 + 20454, 5], "sorted by time"
+    assert refs["cdr_seaice_conc/1.0.0"][0].startswith("{{u}}north/daily/2026/")
+    t = np.frombuffer(base64.b64decode(refs["time/0"].removeprefix("base64:")), dtype="<i8")
+    assert t.tolist() == [20454, 20455]
+    sensors = np.frombuffer(base64.b64decode(refs["sensor/0"].removeprefix("base64:")), dtype="<U3")
+    assert sensors.tolist() == ["am2", "am2"]
+    # one unwritten chunk: no reference, so Zarr returns the fill value
+    doc, s = build_refs.build([row(20454), row(20455, chunks=json.dumps({"cdr_seaice_conc": None}))],
+                              "north", "daily")
+    assert "cdr_seaice_conc/1.0.0" not in doc["refs"] and s["unallocated_chunks"] == {"cdr_seaice_conc": 1}
+
+
+def must_fail(rows, why):
+    try:
+        build_refs.build(rows, "north", "daily")
+    except SystemExit:
+        return
+    raise AssertionError(why)
+
+
+def test_build_refs_rejects():
+    must_fail([row(20454), row(20454, name="other.nc")], "two files for one day")
+    other = json.loads(row(1)["meta"])
+    other["cdr_seaice_conc"]["zarray"] = dict(ZA, dtype="<f4")
+    must_fail([row(20454), row(20455, meta=json.dumps(other))], "an encoding change")
+    must_fail([row(20454), row(20455, coords=json.dumps({"x": [0.0], "y": [0.0]}))], "a grid change")
+
+
+def test_items():
+    m = row(20454, name="sic_psn25_202601_am2_v06r00.nc", freq="monthly")
+    rows = [row(20454), row(20455), row(20485), m]
+    assemble.POLE["north"]["bbox"] = [-180.0, 31.0, 180.0, 90.0]
+    items = assemble.build_items(rows, "north")
+    assert [i["id"] for i in items] == ["north-2026-01", "north-2026-02"]
+    jan = items[0]
+    assert sorted(jan["assets"]) == ["daily-01", "daily-02", "monthly"]
+    assert jan["properties"]["end_datetime"] == "2026-01-31T23:59:59Z"
+    assert jan["assets"]["monthly"]["file:checksum"] == "d50110" + "0" * 32
+    assert items[1]["properties"]["nsidc:has_monthly"] is False
+
+
+def test_overview_classes():
+    conc = np.array([[0, 14, 15, 100, 255, 50]], dtype=np.uint8)
+    mask = np.array([[50, 50, 50, 100, 250, 75]], dtype=np.uint8)
+    rgba = make_overview.classify(conc, mask, "north")
+    assert rgba[3].tolist() == [[255, 255, 255, 255, 0, 0]], "land, lakes and fill are transparent"
+    pal = make_overview.PALETTES["north"]
+    assert tuple(rgba[:3, 0, 1]) == make_overview.rgb(pal[0]), "14 % is open water"
+    assert tuple(rgba[:3, 0, 2]) == make_overview.rgb(pal[1]), "15 % is the first ice class"
+    assert tuple(rgba[:3, 0, 3]) == make_overview.rgb(pal[-1])
+
+
+def main() -> int:
+    tests = [v for k, v in globals().items() if k.startswith("test_")]
+    for t in tests:
+        t()
+        print(f"ok  {t.__name__}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

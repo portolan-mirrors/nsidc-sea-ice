@@ -1,0 +1,76 @@
+name: Publish
+
+# Publish on merge: a change to catalog/ on main reaches the bucket with no
+# maintainer step. The generated tree (reference stores, subcatalogs, items)
+# is rebuilt from the published scan state first, so this publishes exactly
+# what git and that state describe. The overview COGs are not in git and are
+# left as they are in the bucket. Pushes by the sync job's commit use the
+# workflow token and do not start this workflow; the sync publishes itself.
+
+on:
+  push:
+    branches: [main]
+    paths: ["catalog/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: catalog-write
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # Always the newest main, never the event's revision, so a re-run of an
+      # old job cannot publish older metadata over newer.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "26"
+          package-manager-cache: false
+
+      - name: Install the tools
+        run: |
+          python -m pip install --quiet -r requirements.txt 'rashid>=0.5.2,<0.6.0'
+          npm install --global stac-node-validator@2.0.0
+
+      # A diff here means the bucket holds a sync that git lacks (the sync's
+      # commit job failed): stop rather than publish older metadata over it.
+      - name: Rebuild the generated tree from the published state
+        run: |
+          python tools/assemble.py --from-published
+          git diff --exit-code -- catalog/
+
+      - name: Gate before publishing
+        env:
+          CI_LIGHT: "1"
+        run: python3 tests/run_all.py
+
+      - name: Point the publisher at the bucket behind Source Cooperative
+        run: |
+          sed -i 's#^write_prefix: .*#write_prefix: s3://us-west-2.opendata.source.coop/portolan-mirrors/nsidc-sea-ice#' catalog.publish.yaml
+          sed -i '/^profile:/d' catalog.publish.yaml
+
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
+        with:
+          role-to-assume: arn:aws:iam::939788573396:role/source-coop-portolan-mirrors
+          role-session-name: ${{ github.event.repository.name }}-${{ github.run_id }}
+          aws-region: us-west-2
+
+      - name: Publish the metadata
+        run: python3 tools/publish.py --confirm

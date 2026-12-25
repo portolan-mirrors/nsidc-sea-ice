@@ -29,7 +29,7 @@ for path in sorted(base.rglob("*.json")):
     rel = path.relative_to(base)
     if any(part.startswith(".") for part in rel.parts):
         continue
-    if path.name.endswith(".style.json") or "styles" in rel.parts:
+    if path.name.endswith(".style.json") or "styles" in rel.parts or "references" in rel.parts:
         continue
     try:
         doc = json.loads(path.read_text())

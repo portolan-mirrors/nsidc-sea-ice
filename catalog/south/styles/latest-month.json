@@ -1,0 +1,26 @@
+{
+  "version": 8,
+  "name": "Antarctic sea ice concentration, November 2026",
+  "sources": {
+    "concentration": {
+      "type": "raster",
+      "url": "cog://https://data.source.coop/portolan-mirrors/nsidc-sea-ice/south/overviews/south-2026-11.tif",
+      "tileSize": 256,
+      "maxzoom": 5,
+      "attribution": "NOAA/NSIDC Sea Ice Concentration CDR v6, doi:10.7265/b18j-z797"
+    }
+  },
+  "layers": [
+    {
+      "id": "concentration",
+      "type": "raster",
+      "source": "concentration",
+      "paint": {
+        "raster-resampling": "nearest"
+      }
+    }
+  ],
+  "metadata": {
+    "description": "Monthly sea ice concentration in seven classes (open water below 15 %, then 15-30, 30-50, 50-70, 70-85, 85-95 and 95-100 %), deep teal open water through sea greens to white ice; land and lakes are transparent. Shows the newest monthly mean (November 2026). Needs maplibre-cog-protocol for the cog:// source."
+  }
+}

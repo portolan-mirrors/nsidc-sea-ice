@@ -1,0 +1,389 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/scientific/v1.0.0/schema.json"
+  ],
+  "id": "south",
+  "title": "Sea ice concentration, Southern Hemisphere (NOAA/NSIDC CDR v6)",
+  "description": "Daily and monthly sea ice concentration for the Southern Hemisphere from NOAA/NSIDC's passive microwave Climate Data Record, version 6 ([G02202](https://nsidc.org/data/g02202/versions/6)), on the 25 km NSIDC Sea Ice Polar Stereographic South grid (EPSG:3412). The record runs from 1978-10-25 to 2026-12-18 (daily) and 1978-11 to 2026-11 (monthly). Two virtual Zarr stores (kerchunk references) open the whole daily or monthly record as one dataset and read each chunk in place from NSIDC's NetCDF files; one item per calendar month links those files with their NSIDC MD5 checksums. Read [AGENTS.md](AGENTS.md) before querying.",
+  "keywords": [
+    "sea ice",
+    "sea ice concentration",
+    "sea ice extent",
+    "climate data record",
+    "passive microwave",
+    "Antarctic",
+    "cryosphere",
+    "NOAA",
+    "NSIDC",
+    "Zarr",
+    "kerchunk"
+  ],
+  "license": "other",
+  "providers": [
+    {
+      "name": "NOAA/NSIDC Climate Data Record Program (National Snow and Ice Data Center)",
+      "roles": [
+        "producer",
+        "licensor",
+        "processor"
+      ],
+      "url": "https://nsidc.org/data/g02202/versions/6"
+    },
+    {
+      "name": "Portolan mirrors on Source Cooperative",
+      "roles": [
+        "host"
+      ],
+      "url": "https://source.coop/portolan-mirrors/nsidc-sea-ice",
+      "email": "nissim@radiant.earth"
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -180.0,
+          -90.0,
+          180.0,
+          -39.2309
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "1978-10-25T00:00:00Z",
+          "2026-12-18T23:59:59Z"
+        ]
+      ]
+    }
+  },
+  "summaries": {
+    "platform": [
+      "DMSP 5D-2/F11",
+      "DMSP 5D-2/F13",
+      "DMSP 5D-2/F8",
+      "DMSP 5D-3/F17",
+      "GCOM-W1",
+      "Nimbus-7"
+    ],
+    "instruments": [
+      "AMSR2",
+      "SMMR",
+      "SSM/I",
+      "SSMIS"
+    ],
+    "proj:code": [
+      "EPSG:3412"
+    ],
+    "nsidc:sensors": [
+      "n07",
+      "F08",
+      "F11",
+      "F13",
+      "F17",
+      "am2"
+    ],
+    "year": {
+      "minimum": 1978,
+      "maximum": 2026
+    }
+  },
+  "sci:doi": "10.7265/b18j-z797",
+  "sci:citation": "Meier, W. N., Fetterer, F., Windnagel, A. K., Stewart, J. S. & Stafford, T. (2026). NOAA/NSIDC Climate Data Record of Passive Microwave Sea Ice Concentration. (G02202, Version 6). [Data Set]. Boulder, Colorado USA. National Snow and Ice Data Center. https://doi.org/10.7265/b18j-z797.",
+  "updated": "2026-12-25T06:27:56Z",
+  "nsidc:source_updated": "2026-12-24T12:58:00Z",
+  "assets": {
+    "zarr-daily": {
+      "href": "./references/daily.json",
+      "type": "application/json",
+      "roles": [
+        "data",
+        "index"
+      ],
+      "title": "Virtual Zarr store, daily (17585 NetCDFs, kerchunk references)",
+      "description": "Kerchunk version 1 reference file: one Zarr v2 dataset over every daily NetCDF of the Southern Hemisphere (1978-10-25 to 2026-12-18), dimensions (time, y, x) = (17585, 332, 316). Each chunk is a byte range in NSIDC's file, read in place by HTTP range request. Open it with xarray (engine='kerchunk') or fsspec's reference file system; see AGENTS.md. The upstream host sends no CORS headers, so browsers cannot read the chunks.",
+      "nsidc:variables": [
+        "cdr_seaice_conc",
+        "cdr_seaice_conc_interp_spatial_flag",
+        "cdr_seaice_conc_interp_temporal_flag",
+        "cdr_seaice_conc_qa_flag",
+        "cdr_seaice_conc_stdev"
+      ],
+      "file:size": 10061210,
+      "file:checksum": "1220523cfdcffdf6ed947559f3120a2fe14116582e616b2e2ca6c6ee86806af3151f"
+    },
+    "zarr-monthly": {
+      "href": "./references/monthly.json",
+      "type": "application/json",
+      "roles": [
+        "data",
+        "index"
+      ],
+      "title": "Virtual Zarr store, monthly (577 NetCDFs, kerchunk references)",
+      "description": "Kerchunk version 1 reference file: one Zarr v2 dataset over every monthly NetCDF of the Southern Hemisphere (1978-11 to 2026-11), dimensions (time, y, x) = (577, 332, 316). Each chunk is a byte range in NSIDC's file, read in place by HTTP range request. Open it with xarray (engine='kerchunk') or fsspec's reference file system; see AGENTS.md. The upstream host sends no CORS headers, so browsers cannot read the chunks.",
+      "nsidc:variables": [
+        "cdr_seaice_conc_monthly",
+        "cdr_seaice_conc_monthly_qa_flag",
+        "cdr_seaice_conc_monthly_stdev"
+      ],
+      "file:size": 229534,
+      "file:checksum": "1220876e5bd4e9137a63460e67928735ecb87249113d1e6d6aea6efbf4e773b51428"
+    },
+    "items": {
+      "href": "./items.parquet",
+      "type": "application/vnd.apache.parquet",
+      "roles": [
+        "collection-mirror"
+      ],
+      "title": "Item index (stac-geoparquet)",
+      "description": "One row per item (pole and calendar month), with every NetCDF asset.",
+      "file:size": 775596,
+      "file:checksum": "1220afbe3fd853ca1923f3a310eea2502f3faed030a2b815f24a6f08aa7351b9d858"
+    },
+    "overview-latest": {
+      "href": "./overviews/south-2026-11.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "visual",
+        "overview"
+      ],
+      "title": "Overview COG, November 2026",
+      "description": "Monthly concentration of November 2026 in seven classes as 8-bit RGBA, Web Mercator at zoom 5 (4,892 m), nearest-neighbour from the 25 km grid. Web Mercator stops at 85.05 degrees. Made by tools/make_overview.py from sic_pss25_202611_am2_v06r00.nc.",
+      "start_datetime": "2026-11-01T00:00:00Z",
+      "end_datetime": "2026-11-30T23:59:59Z",
+      "proj:code": "EPSG:3857",
+      "file:size": 693365,
+      "file:checksum": "1220fa2da1be1e2fb7a60c340891d8971e3acce54194fa48acfb888caa0830a9dca5"
+    },
+    "overview-minimum-latest": {
+      "href": "./overviews/south-2026-02.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "visual",
+        "overview"
+      ],
+      "title": "Overview COG, February 2026",
+      "description": "Monthly concentration of February 2026 in seven classes as 8-bit RGBA, Web Mercator at zoom 5 (4,892 m), nearest-neighbour from the 25 km grid. Web Mercator stops at 85.05 degrees. Made by tools/make_overview.py from sic_pss25_202602_am2_v06r00.nc.",
+      "start_datetime": "2026-02-01T00:00:00Z",
+      "end_datetime": "2026-02-28T23:59:59Z",
+      "proj:code": "EPSG:3857",
+      "file:size": 597537,
+      "file:checksum": "12205b316201b7fbd12d2f707d803e8902603862a02aa2d466f4636bd0b86cb82474"
+    },
+    "overview-minimum-first": {
+      "href": "./overviews/south-1979-02.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "visual",
+        "overview"
+      ],
+      "title": "Overview COG, February 1979",
+      "description": "Monthly concentration of February 1979 in seven classes as 8-bit RGBA, Web Mercator at zoom 5 (4,892 m), nearest-neighbour from the 25 km grid. Web Mercator stops at 85.05 degrees. Made by tools/make_overview.py from sic_pss25_197902_n07_v06r00.nc.",
+      "start_datetime": "1979-02-01T00:00:00Z",
+      "end_datetime": "1979-02-28T23:59:59Z",
+      "proj:code": "EPSG:3857",
+      "file:size": 609953,
+      "file:checksum": "12201fef61f01badc58f75029771b48967349b6ef81833cf03b8191fc08486f1fca0"
+    },
+    "style-latest-month": {
+      "href": "./styles/latest-month.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "title": "Latest month",
+      "description": "Monthly sea ice concentration in seven classes (open water below 15 %, then 15-30, 30-50, 50-70, 70-85, 85-95 and 95-100 %), deep teal open water through sea greens to white ice; land and lakes are transparent. Shows the newest monthly mean (November 2026). Needs maplibre-cog-protocol for the cog:// source.",
+      "file:size": 925,
+      "file:checksum": "12202f4116b21efa23f15bc6d8e7454b978582806c1b8627b73579731448cd00fb01"
+    },
+    "style-minimum-latest": {
+      "href": "./styles/minimum-latest.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style"
+      ],
+      "title": "February 2026",
+      "description": "Monthly sea ice concentration in seven classes (open water below 15 %, then 15-30, 30-50, 50-70, 70-85, 85-95 and 95-100 %), deep teal open water through sea greens to white ice; land and lakes are transparent. Shows the monthly mean of February 2026, the newest year's February, the month of the annual extent minimum. Needs maplibre-cog-protocol for the cog:// source.",
+      "file:size": 987,
+      "file:checksum": "1220fd2600a385d2c3f4cad537aa1c061e9da0e892fa6387fcc378a851614382da56"
+    },
+    "style-minimum-first": {
+      "href": "./styles/minimum-first.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style"
+      ],
+      "title": "February 1979",
+      "description": "Monthly sea ice concentration in seven classes (open water below 15 %, then 15-30, 30-50, 50-70, 70-85, 85-95 and 95-100 %), deep teal open water through sea greens to white ice; land and lakes are transparent. Shows the monthly mean of February 1979, the first full year's February, to compare with the newest one. Needs maplibre-cog-protocol for the cog:// source.",
+      "file:size": 983,
+      "file:checksum": "1220800736cf40822888e30af79a86728034722e17b5bc56fdd730b82fffddf23d92"
+    },
+    "thumbnail": {
+      "href": "./thumbnail.png",
+      "type": "image/png",
+      "roles": [
+        "thumbnail"
+      ],
+      "title": "Thumbnail",
+      "description": "The default style at the collection's full extent, over a basemap.",
+      "file:size": 180869,
+      "file:checksum": "12201bc2f59fc7c67991992dbe3ad82eb588e8808194687d869ba79b1c1b184077e2"
+    },
+    "ancillary": {
+      "href": "https://noaadata.apps.nsidc.org/NOAA/G02202_V6/ancillary/G02202-ancillary-pss25-v06r00.nc",
+      "type": "application/x-netcdf",
+      "roles": [
+        "metadata"
+      ],
+      "title": "Ancillary grid file (NSIDC): latitude, longitude, surface type, pole-hole masks",
+      "description": "NSIDC's ancillary NetCDF for this grid: cell-centre latitude and longitude, the surface-type mask, the land-adjacency field, the monthly invalid-ice mask and the pole-hole bitmask per sensor.",
+      "file:size": 2992110,
+      "file:checksum": "d501102ac72707c07ecfc26a8f0aa37c937620"
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "NOAA/NSIDC Sea Ice Concentration CDR, version 6"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "self",
+      "href": "https://data.source.coop/portolan-mirrors/nsidc-sea-ice/south/collection.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "Collection README"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "Collection agent guide"
+    },
+    {
+      "rel": "via",
+      "href": "https://nsidc.org/data/g02202/versions/6",
+      "type": "text/html",
+      "title": "NSIDC data set page for G02202 version 6"
+    },
+    {
+      "rel": "canonical",
+      "href": "https://noaadata.apps.nsidc.org/NOAA/G02202_V6/stac/sea-ice-concentration/collection.json",
+      "type": "application/json",
+      "title": "NSIDC's own STAC collection for this data set (both poles)"
+    },
+    {
+      "rel": "related",
+      "href": "https://noaadata.apps.nsidc.org/NOAA/G02202_V6/south/",
+      "type": "text/html",
+      "title": "The south folder on NSIDC's HTTPS server (daily, monthly, aggregate, checksums)"
+    },
+    {
+      "rel": "related",
+      "href": "https://nsidc.org/sites/default/files/documents/user-guide/g02202-v006-userguide.pdf",
+      "type": "application/pdf",
+      "title": "User guide, G02202 version 6 (NSIDC)"
+    },
+    {
+      "rel": "related",
+      "href": "https://nsidc.org/sites/default/files/documents/technical-reference/cdrp-atbd-rev12-sea-ice-concentration-final.pdf",
+      "type": "application/pdf",
+      "title": "Climate Algorithm Theoretical Basis Document, revision 12 (NSIDC)"
+    },
+    {
+      "rel": "license",
+      "href": "https://www.usa.gov/government-works",
+      "type": "text/html",
+      "title": "U.S. Government Works: the license the data.gov record names"
+    },
+    {
+      "rel": "related",
+      "href": "https://catalog.data.gov/dataset/noaa-nsidc-climate-data-record-of-passive-microwave-sea-ice-concentration-version-6",
+      "type": "text/html",
+      "title": "The data.gov record of G02202 version 6 (license and access level)"
+    },
+    {
+      "rel": "cite-as",
+      "href": "https://doi.org/10.7265/b18j-z797",
+      "type": "text/html",
+      "title": "Dataset DOI"
+    },
+    {
+      "rel": "child",
+      "href": "./1970s/catalog.json",
+      "type": "application/json",
+      "title": "Antarctic, the 1970s"
+    },
+    {
+      "rel": "child",
+      "href": "./1980s/catalog.json",
+      "type": "application/json",
+      "title": "Antarctic, the 1980s"
+    },
+    {
+      "rel": "child",
+      "href": "./1990s/catalog.json",
+      "type": "application/json",
+      "title": "Antarctic, the 1990s"
+    },
+    {
+      "rel": "child",
+      "href": "./2000s/catalog.json",
+      "type": "application/json",
+      "title": "Antarctic, the 2000s"
+    },
+    {
+      "rel": "child",
+      "href": "./2010s/catalog.json",
+      "type": "application/json",
+      "title": "Antarctic, the 2010s"
+    },
+    {
+      "rel": "child",
+      "href": "./2020s/catalog.json",
+      "type": "application/json",
+      "title": "Antarctic, the 2020s"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/nsidc-sea-ice/south/collection.json",
+      "type": "text/html",
+      "title": "Open in the data browser"
+    },
+    {
+      "rel": "vcs",
+      "href": "https://github.com/portolan-mirrors/nsidc-sea-ice",
+      "type": "text/html",
+      "title": "Source repository"
+    },
+    {
+      "rel": "issues",
+      "href": "https://github.com/portolan-mirrors/nsidc-sea-ice/issues",
+      "type": "text/html",
+      "title": "Report a problem"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/nsidc-sea-ice",
+      "type": "text/html",
+      "title": "Hosting repository on Source Cooperative"
+    }
+  ]
+}

@@ -29,7 +29,16 @@ means. Review the new rules before you raise the bounds.
 
 ## Accepted deviations
 
-None.
+None. No error-severity finding is accepted.
+
+## Known warnings
+
+`portolan check` with its data pass reports PTL-DAT-005 (warning) on both
+collections: the declared bbox reaches the pole (north, latitude 90) or the
+continent (south, -90), while the overview COGs' union stops at 85.05 degrees.
+The overviews are Web Mercator, which cannot reach the poles; the bbox
+describes the NetCDF grids, from `geospatial_lat_min` and `geospatial_lat_max`
+in NSIDC's files. The bbox is right and the overviews are only for display.
 
 <!--
 When you accept one, add a row and a section explaining it, like this:

@@ -1,97 +1,119 @@
-# Portolan Catalog Template
+# NOAA/NSIDC Sea Ice Concentration CDR v6: Portolan mirror
 
-A starting point for a [Portolan](https://www.portolan-sdi.org/) catalog whose
-metadata lives in git. Click **Use this template**, work through
-[SETUP.md](SETUP.md), and you have a repository whose CI validates every change
-before it publishes.
+The git-backed [Portolan](https://www.portolan-sdi.org/) catalog of NOAA/NSIDC's
+Climate Data Record of Passive Microwave Sea Ice Concentration, version 6
+([G02202](https://nsidc.org/data/g02202/versions/6), doi:10.7265/b18j-z797): daily and
+monthly 25 km grids of both poles from 25 October 1978 to the present.
 
-**`catalog/` is the published catalog.** Everything in it is published.
-Everything outside it never is. That boundary is the whole publish contract,
-and `tools/publish.py` has no flag or config key that widens it.
+- Published catalog: <https://data.source.coop/portolan-mirrors/nsidc-sea-ice/catalog.json>
+- [Open in the data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/nsidc-sea-ice/catalog.json)
+- Source Cooperative product: <https://source.coop/portolan-mirrors/nsidc-sea-ice>
+- What the data is and how to read it: [catalog/README.md](catalog/README.md) and
+  [catalog/AGENTS.md](catalog/AGENTS.md)
 
-## Three kinds of file
+**`catalog/` is the published catalog.** Everything in it is published, and nothing
+outside it is. The rules for changing the repository are in [AGENTS.md](AGENTS.md).
 
-| Kind | Where | Example |
-|---|---|---|
-| Tracked and published | inside `catalog/` | STAC JSON, `README.md`, `AGENTS.md`, thumbnails, logos |
-| Tracked, never published | outside `catalog/` | `tools/`, `tests/`, `docs/`, this README, `catalog.publish.yaml` |
-| Neither | gitignored | GeoParquet, COGs, PMTiles, credentials |
+## What the mirror holds, and what it does not copy
 
-The data lives in object storage next to the published metadata. The
-repository references it by URL and never stores it.
+NSIDC's 36,000 NetCDFs (about 16 GB) stay on NSIDC's server,
+`https://noaadata.apps.nsidc.org/NOAA/G02202_V6/`, which needs no login and answers
+HTTP range requests. The mirror adds, per pole:
+
+| File | What it is |
+|---|---|
+| `references/daily.json`, `references/monthly.json` | kerchunk v1 reference files: one virtual Zarr dataset over every daily or monthly file, each chunk a byte range in NSIDC's file |
+| `items.parquet` and `<decade>s/<year>/<pole>-<YYYY>-<MM>/` | one STAC item per pole and month linking its NetCDFs, with NSIDC's MD5 as `file:checksum` |
+| `overviews/*.tif`, `styles/*.json`, `thumbnail.png` | Web Mercator COGs of three months and their MapLibre styles, for the data browser |
+
+The NSIDC server sends no CORS headers, so browsers cannot read the chunks; Python can.
 
 ## Layout
 
 | Path | What it is |
 |---|---|
-| `catalog/` | The published tree, synced 1:1 to object storage |
-| `catalog.publish.yaml` | Where it publishes, and under what public URL |
-| `tools/publish.py` | The sync. Dry run by default |
-| `tools/upload_data.py` | The data upload. Dry run by default |
-| `tests/` | The gates CI runs on every pull request |
-| `docs/conformance.md` | Any validator finding this catalog accepts, and why |
-| `SETUP.md` | The checklist. Delete it when you are done |
+| `tools/listing.py` | Lists NSIDC's daily, monthly and checksum folders (autoindex pages) |
+| `tools/scan.py` | Downloads each new file once, checks size and MD5 against NSIDC's `.mnf` manifest, records the byte range of every root variable |
+| `tools/build_refs.py` | Builds a reference store from the scan rows |
+| `tools/make_overview.py` | Renders one monthly file to a classified RGBA COG |
+| `tools/assemble.py` | Writes the stores, items, subcatalogs, `items.parquet`, collections, styles and generated READMEs |
+| `tools/render_thumbnail.py` | Renders each collection's default style over a basemap with chiitiler |
+| `tools/sync.py` | The daily update: list, diff, scan, rebuild |
+| `tools/publish.py`, `tools/publish_state.py` | Upload `catalog/`, then the scan state to `sync/` |
+| `tests/` | The gates (`tests/run_all.py`) |
+| `docs/conformance.md` | Validator findings this catalog accepts, and why |
 
-## Publish
+## Rebuild from scratch
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python tools/sync.py --local-state --force   # about 25 minutes, 16 GB downloaded and discarded
+.venv/bin/python tests/run_all.py
+```
+
+Without `--local-state`, `tools/sync.py` starts from the published state in
+`sync/files.parquet` and scans only the files NSIDC added or replaced since.
+`python tools/assemble.py --from-published` rebuilds the generated tree from that
+state with no download at all; CI uses it.
+
+## How this mirror stays current
+
+`.github/workflows/sync.yml` runs daily at 14:41 UTC:
+
+1. `tools/listing.py` lists NSIDC's folders (about 110 index pages) and compares
+   `(name, size, mtime)` with the published `sync/files.parquet`. No difference: the
+   run ends, nothing is published.
+2. New and replaced NetCDFs are downloaded, checked against NSIDC's MD5 manifest and
+   scanned; removed ones are dropped. A daily file NSIDC replaces (for example when a
+   provisional day is reprocessed) is picked up by its new size or date.
+3. The stores, items, overviews and thumbnails are rebuilt, the gates run, and on
+   `main` the catalog is published, then the scan state. A second job commits the
+   tracked files the rebuild rewrote.
+4. The run fails, and opens or updates a "Scheduled sync failed" issue, when NSIDC
+   changes the grid or variables (`build_refs.py` refuses a store whose files
+   disagree), when a checksum does not match, or when an ancillary file changes.
+
+The job publishes with the shared Source Cooperative role through GitHub's OIDC token;
+the repository holds no secrets. `publish.yml` publishes a hand edit under `catalog/`
+after merge. `docs-check.yml` runs every documented example against the published
+catalog weekly, and opens an issue when one prints something else.
+
+Run it by hand from the Actions tab (`force` rebuilds with no change, `dry_run`
+publishes nothing), or locally with `python tools/sync.py --dry-run`.
+
+## Publish by hand
+
+Through the `source-coop-proxy` AWS profile (`credential_process = source-coop creds`,
+endpoint `https://data.source.coop`), named in `catalog.publish.yaml`:
 
 ```bash
 python3 tools/publish.py            # dry run: what would change
-python3 tools/publish.py --confirm  # upload; needs AWS credentials
+python3 tools/publish.py --confirm
+python3 tools/publish_state.py --confirm
 ```
 
-It never deletes. Removing a file from `catalog/` does not unpublish it, so
-delete the object yourself if that is what you meant.
-
-## Upload the data
-
-The data is too large for git, so it lives outside `catalog/`.
-`tools/upload_data.py` carries it to the same bucket prefix. Set `data_dir` in
-`catalog.publish.yaml` to the directory that holds it.
-
-```bash
-python3 tools/upload_data.py            # dry run: what would change
-python3 tools/upload_data.py --confirm  # upload; needs AWS credentials
-```
-
-Both scripts share one set of rules. `upload_data.py` imports the sentinel
-guard, the content types, the change detection, and the upload pool from
-`publish.py`. It changes one thing, the directory it walks. Only the suffixes
-in its allow-list upload, so staged scratch files stay out of the bucket.
+Do not export `source-coop creds` into the shell first: environment keys override the
+profile and send the upload to AWS. `publish.py` never deletes.
 
 ## Test
 
 ```bash
 python3 tests/run_all.py
+NSIDC_DOCS_REMOTE=1 python3 tests/test_doc_queries.py   # the documented examples, against the published catalog
 ```
 
 | Gate | What it checks |
 |---|---|
-| `test_setup.py` | Template placeholders are all edited, or all untouched |
+| `test_tools.py` | The scan merge, the diff, the store builder's refusals, item and overview logic |
 | `test_links.py` | Every relative link and asset href resolves |
 | `test_publish.py` | Nothing outside `catalog/` can be uploaded |
-| `test_upload_data.py` | Only staged files with an allowed suffix upload |
-| `test_stac_valid.py` | Valid STAC 1.1.0 and declared extensions, via `stac-node-validator` |
+| `test_items_parquet.py` | Every collection with items has a valid `items.parquet` matching them |
+| `test_stac_valid.py` | STAC 1.1.0 and extension schemas, via `stac-node-validator` |
 | `test_conformance.py` | Portolan conformance, via `rashid` |
-
-Both validator gates fail when their tools are absent. CI installs both.
-For local runs, install them first (Node.js 22.12.0 or newer is required):
-
-```bash
-python -m pip install 'rashid>=0.5.2,<0.6.0'
-npm install --global stac-node-validator@2.0.0
-```
-
-## What this template does not decide
-
-How a published catalog points back at the repository that maintains it. Three
-encodings are in use across real catalogs and none is standardized, so this
-template ships none of them rather than freezing one in by default. The
-tradeoffs are in
-[portolan-spec#145](https://github.com/portolan-sdi/portolan-spec/issues/145)
-and in the
-[git-backed catalogs guidance](https://github.com/portolan-sdi/portolan-spec/blob/main/specs/best-practices/git-backed-catalogs.md).
+| `test_doc_queries.py` | The python and SQL examples under `catalog/` print what they claim |
 
 ## License
 
-Apache-2.0, covering the tooling in this repository. The data you catalog
-carries its own license, which belongs in `catalog/README.md`.
+The tooling is Apache-2.0. The data is a U.S. Government work
+([data.gov record](https://catalog.data.gov/dataset/noaa-nsidc-climate-data-record-of-passive-microwave-sea-ice-concentration-version-6));
+cite doi:10.7265/b18j-z797.
