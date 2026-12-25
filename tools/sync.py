@@ -40,6 +40,7 @@ import listing as listing_mod  # noqa: E402
 import scan  # noqa: E402
 from common import CATALOG, FILES, LISTING, POLES, PUBLIC_BASE, ROOT, WORK  # noqa: E402
 
+PROGRESS = WORK / "scan-progress.parquet"
 SYNC = WORK / "sync.json"
 DIFF = WORK / "sync" / "diff.json"
 PY = sys.executable
@@ -166,16 +167,24 @@ def main() -> int:
         print("dry run: nothing scanned or rebuilt")
         output(changed="false", summary=summary)
         return 0
-    # Locally, checkpoint the scan and keep what succeeded, so a rerun scans
-    # only what is still missing. A failed run still builds nothing.
-    rows, new, failed = scan.run(listed, state, a.workers,
-                                 checkpoint=FILES if a.local_state else None)
+    # Locally, a failed or interrupted scan keeps its progress in a separate
+    # file, used only to skip downloads on the rerun. The diff, the deferral
+    # and the set of rescanned files stay measured against the last completed
+    # state (work/files.parquet), which is replaced only by a clean scan.
+    progress = scan.read_rows(PROGRESS) if a.local_state else []
+    have = {scan.key(r): r for r in state}
+    have.update({scan.key(r): r for r in progress})
+    rows, _, failed = scan.run(listed, list(have.values()), a.workers,
+                               checkpoint=PROGRESS if a.local_state else None)
     if failed:
         if a.local_state:
-            scan.write_rows(rows, FILES)
+            scan.write_rows(rows, PROGRESS)
         print("FAILED:\n  " + "\n  ".join(failed[:50]), file=sys.stderr)
         return 1
+    before = {scan.key(r) for r in state}
+    new = [r for r in rows if scan.key(r) not in before]
     scan.write_rows(rows, FILES)
+    PROGRESS.unlink(missing_ok=True)
     SYNC.write_text(json.dumps({
         "synced": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "files": len(rows)}, indent=1) + "\n")
