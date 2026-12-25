@@ -23,6 +23,7 @@ import argparse
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -77,8 +78,10 @@ def list_all() -> list[dict]:
         files = entries(data)
         try:
             mnf = {h[:-4] for h, _, _ in entries(sums) if h.endswith(".mnf")}
-        except Exception:
-            mnf = set()
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                raise
+            mnf = set()  # no checksum folder yet: every file in it is deferred
         rows = []
         for href, mtime, size in files:
             m = NAME.match(href)

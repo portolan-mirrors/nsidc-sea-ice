@@ -9,7 +9,9 @@ Steps:
    changed or removed: stop, publish nothing (changed=false).
 4. Scan only the new and changed files (tools/scan.py: download, MD5 against
    NSIDC's manifest, kerchunk byte ranges; the file is then deleted).
-5. Render the overview COGs the newest months need (tools/make_overview.py).
+   A new file with no manifest yet waits for the next run.
+5. Render the overview COGs the newest months need, and re-render one whose
+   source file was just rescanned (tools/make_overview.py).
 6. Rebuild the stores, items, index and docs (tools/assemble.py).
 7. Re-render the thumbnails when a chiitiler server answers
    (tools/render_thumbnail.py); otherwise the previous images stay.
@@ -79,6 +81,30 @@ def diff(listed: list[dict], state: list[dict]) -> dict:
             "removed_names": [k[2] for k in removed][:200]}
 
 
+def defer_unverified(listed: list[dict], state: list[dict]) -> tuple[list[dict], list[str]]:
+    """Hold back new files NSIDC has not yet published a checksum manifest for.
+
+    They are left out of this run as if not yet listed, and picked up by the
+    first run that sees their manifest. A known file keeps its place (it is not
+    rescanned unless it changed, and a changed file without a manifest fails
+    the scan)."""
+    known = {(r["pole"], r["freq"], r["name"]) for r in state}
+    keep, deferred = [], []
+    for r in listed:
+        if not r["has_mnf"] and (r["pole"], r["freq"], r["name"]) not in known:
+            deferred.append(r["name"])
+        else:
+            keep.append(r)
+    return keep, deferred
+
+
+def overviews_to_render(plan: dict, new_names: set[str], exists, force: bool) -> list[dict]:
+    """The overview months whose COG is missing, or whose source file was just
+    (re)scanned, or all of them under --force."""
+    return [o for o in plan.values()
+            if force or o["row"]["name"] in new_names or not exists(o)]
+
+
 def ancillary_changes(listed: dict[str, tuple[str, int]]) -> list[str]:
     from meta import ANCILLARY
     out = []
@@ -121,6 +147,10 @@ def main() -> int:
         print("NSIDC changed an ancillary file the collections link with a fixed checksum; "
               "update ANCILLARY in tools/meta.py:\n  " + "\n  ".join(changed_anc), file=sys.stderr)
         return 1
+    listed, deferred = defer_unverified(listed, state)
+    if deferred:
+        print(f"{len(deferred)} new NetCDF(s) wait for NSIDC's checksum manifest: "
+              + ", ".join(deferred[:20]))
     import pyarrow as pa
     import pyarrow.parquet as pq
     pq.write_table(pa.Table.from_pylist(listed, schema=listing_mod.SCHEMA), LISTING)
@@ -136,8 +166,13 @@ def main() -> int:
         print("dry run: nothing scanned or rebuilt")
         output(changed="false", summary=summary)
         return 0
-    rows, _, failed = scan.run(listed, state, a.workers)
+    # Locally, checkpoint the scan and keep what succeeded, so a rerun scans
+    # only what is still missing. A failed run still builds nothing.
+    rows, new, failed = scan.run(listed, state, a.workers,
+                                 checkpoint=FILES if a.local_state else None)
     if failed:
+        if a.local_state:
+            scan.write_rows(rows, FILES)
         print("FAILED:\n  " + "\n  ".join(failed[:50]), file=sys.stderr)
         return 1
     scan.write_rows(rows, FILES)
@@ -147,10 +182,11 @@ def main() -> int:
     import assemble
     for pole in POLES:
         plan = assemble.overview_plan(pole, [r for r in rows if r["pole"] == pole])
-        for o in plan.values():
-            out = CATALOG / pole / "overviews" / f"{pole}-{o['label']}.tif"
-            if not out.exists():
-                run(PY, "tools/make_overview.py", o["row"]["url"], str(out), "--pole", pole)
+        def path(o, pole=pole):
+            return CATALOG / pole / "overviews" / f"{pole}-{o['label']}.tif"
+        for o in overviews_to_render(plan, {r["name"] for r in new},
+                                     lambda o: path(o).exists(), a.force):
+            run(PY, "tools/make_overview.py", o["row"]["url"], str(path(o)), "--pole", pole)
     run(PY, "tools/assemble.py")
     if chiitiler_up(a.chiitiler_port):
         r = subprocess.run([PY, "tools/render_thumbnail.py", "--port", str(a.chiitiler_port)], cwd=ROOT)

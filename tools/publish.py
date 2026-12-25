@@ -407,23 +407,6 @@ def upload_all(session, bucket: str, uploads: list[Upload], config: dict[str, st
     return failures
 
 
-PROXY_ENDPOINT = "https://data.source.coop"
-
-
-def via_proxy(config: dict[str, str]) -> dict[str, str]:
-    """The same target, addressed through the data.source.coop S3 gateway.
-
-    The gateway names the account as the bucket, so
-    s3://<bucket>/<account>/<product> becomes s3://<account>/<product>.
-    """
-    _, prefix = split_s3_uri(config["write_prefix"])
-    account, _, product = prefix.partition("/")
-    if not product:
-        sys.exit(f"cannot address {config['write_prefix']} through the gateway")
-    return dict(config, write_prefix=f"s3://{account}/{product}",
-                endpoint_url=PROXY_ENDPOINT, profile="")
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Sync the published directory to object storage, 1:1.",
@@ -437,17 +420,9 @@ def main() -> int:
         action="store_true",
         help="re-upload everything; skip the remote listing",
     )
-    parser.add_argument(
-        "--via-proxy",
-        action="store_true",
-        help="write through the data.source.coop gateway with source-coop CLI "
-        "credentials instead of the bucket's IAM role (local publishing)",
-    )
     args = parser.parse_args()
 
     config = load_config()
-    if args.via_proxy:
-        config = via_proxy(config)
 
     stale = unedited_sentinels(config)
     if stale:

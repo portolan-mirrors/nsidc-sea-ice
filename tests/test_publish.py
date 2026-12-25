@@ -407,39 +407,6 @@ with tempfile.TemporaryDirectory() as tmp:
     check(failed == [], "a file whose upload fails with a wrapped 524 is retried")
 
 
-# --- the gateway (--via-proxy) -------------------------------------------
-from publish import PROXY_ENDPOINT, s3_client, via_proxy  # noqa: E402
-
-
-class RecordingSession:
-    def __init__(self):
-        self.kwargs = []
-
-    def client(self, name, **kwargs):
-        self.kwargs.append(kwargs)
-        return FakeClient([], None)
-
-
-direct = {"write_prefix": "s3://us-west-2.opendata.source.coop/acct/product",
-          "region": "us-west-2", "profile": "p"}
-proxied = via_proxy(direct)
-check(proxied["write_prefix"] == "s3://acct/product", "the gateway names the account as the bucket")
-check(proxied["endpoint_url"] == PROXY_ENDPOINT, "the gateway endpoint is set")
-check(not proxied["profile"], "the gateway ignores the configured profile")
-check(direct["write_prefix"].endswith("/acct/product"), "via_proxy leaves the config unchanged")
-rs = RecordingSession()
-s3_client(rs, proxied)
-s3_client(rs, direct)
-check(rs.kwargs[0].get("endpoint_url") == PROXY_ENDPOINT, "the proxied client targets the gateway")
-check("endpoint_url" not in rs.kwargs[1], "the direct client targets AWS S3")
-with tempfile.TemporaryDirectory() as tmp:
-    base = Path(tmp)
-    write(base / "catalog" / "catalog.json")
-    keys_direct = [u.key for u in collect_uploads(dict(direct, publish_dir="catalog"), base)]
-    keys_proxy = [u.key for u in collect_uploads(dict(proxied, publish_dir="catalog"), base)]
-    check(keys_direct == ["acct/product/catalog.json"], f"direct key, got {keys_direct}")
-    check(keys_proxy == ["product/catalog.json"], f"proxied key, got {keys_proxy}")
-
 if errors:
     print("\n".join(f"error  {e}" for e in errors))
     raise SystemExit(1)

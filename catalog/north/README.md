@@ -64,7 +64,8 @@ import xarray as xr
 
 url = "https://data.source.coop/portolan-mirrors/nsidc-sea-ice/north/references/monthly.json"
 ds = xr.open_dataset(url, engine="kerchunk", storage_options={"remote_protocol": "https"})
-ds.cdr_seaice_conc_monthly.sel(time="2020-09").plot()
+conc = ds.cdr_seaice_conc_monthly.sel(time="2020-09")
+print(conc.shape, float(conc.max()))  # one month's grid; conc.plot() draws it with matplotlib
 ```
 
 The [agent guide](AGENTS.md) has the extent time series, a daily recipe, and how to read a single NetCDF instead.

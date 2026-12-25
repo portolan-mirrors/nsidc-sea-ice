@@ -130,10 +130,13 @@ def process(row: dict, tmp: Path) -> dict:
     if len(body) != row["size"]:
         raise ValueError(f"{row['name']}: {len(body)} bytes, listing says {row['size']}")
     md5 = hashlib.md5(body).hexdigest()
-    if row["has_mnf"]:
-        name, digest, size = get(mnf_url(row)).decode().strip().split(",")
-        if name != row["name"] or digest != md5 or int(size) != row["size"]:
-            raise ValueError(f"{row['name']}: manifest says {digest} {size}, read {md5} {len(body)}")
+    # Every published checksum is NSIDC's: a file without a manifest is never
+    # accepted (tools/sync.py defers new ones until the manifest appears).
+    if not row["has_mnf"]:
+        raise ValueError(f"{row['name']}: no NSIDC checksum manifest")
+    name, digest, size = get(mnf_url(row)).decode().strip().split(",")
+    if name != row["name"] or digest != md5 or int(size) != row["size"]:
+        raise ValueError(f"{row['name']}: manifest says {digest} {size}, read {md5} {len(body)}")
     path = tmp / f"{os.getpid()}-{row['name']}"
     path.write_bytes(body)
     try:

@@ -185,7 +185,8 @@ def collection_readme(pole: str, s: dict, items: list[dict]) -> str:
         "",
         f'url = "{PUBLIC_BASE}/{pole}/references/monthly.json"',
         'ds = xr.open_dataset(url, engine="kerchunk", storage_options={"remote_protocol": "https"})',
-        f"ds.cdr_seaice_conc_monthly.sel(time=\"2020-0{p['minimum_month']}\").plot()",
+        f"conc = ds.cdr_seaice_conc_monthly.sel(time=\"2020-0{p['minimum_month']}\")",
+        "print(conc.shape, float(conc.max()))  # one month's grid; conc.plot() draws it with matplotlib",
         "```",
         "",
         "The [agent guide](AGENTS.md) has the extent time series, a daily recipe, and how to "
@@ -278,8 +279,8 @@ def year_docs(pole: str, year: int, items: list[dict]) -> tuple[str, str]:
         "",
         "The item JSON here is generated from the collection's `items.parquet`. To read the "
         "data, open the collection's virtual Zarr store (see the collection's "
-        "[agent guide](../../AGENTS.md)) rather than these files one by one. To list this "
-        "year's daily NetCDF links:",
+        "[agent guide](../../AGENTS.md)) rather than these files one by one. Each month's "
+        "daily file count and monthly NetCDF link:",
         "",
         "```sql",
         "SELECT id, \"nsidc:daily_files\" AS days, assets.monthly.href AS monthly",

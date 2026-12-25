@@ -64,6 +64,25 @@ def test_diff():
     assert sync.diff([a, b], [a, b])["added"] == 0
 
 
+def test_defer_unverified():
+    known = {"pole": "north", "freq": "daily", "name": "a.nc", "has_mnf": False}
+    new_ok = dict(known, name="b.nc", has_mnf=True)
+    new_bare = dict(known, name="c.nc")
+    keep, deferred = sync.defer_unverified([known, new_ok, new_bare], [known])
+    assert [r["name"] for r in keep] == ["a.nc", "b.nc"], keep
+    assert deferred == ["c.nc"], deferred
+
+
+def test_overviews_to_render():
+    plan = {"latest": {"label": "2026-11", "row": {"name": "x.nc"}},
+            "min": {"label": "2026-09", "row": {"name": "y.nc"}}}
+    have = lambda o: True  # noqa: E731
+    assert sync.overviews_to_render(plan, set(), have, False) == []
+    assert [o["label"] for o in sync.overviews_to_render(plan, {"y.nc"}, have, False)] == ["2026-09"]
+    assert len(sync.overviews_to_render(plan, set(), have, True)) == 2
+    assert len(sync.overviews_to_render(plan, set(), lambda o: False, False)) == 2
+
+
 def test_ancillary_check():
     from meta import ANCILLARY
     ok = {a["name"]: (a["mtime"], a["size"]) for a in ANCILLARY.values()}

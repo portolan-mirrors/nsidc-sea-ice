@@ -31,8 +31,9 @@ files.
 - **Every claim in a `catalog/**/AGENTS.md` or README is quoted from a source or measured
   from the data.** Counts and dates that change at each sync are generated
   (`tools/docs.py`) or come from a query, never typed into prose.
-- **Documented examples run.** Every python and SQL block under `catalog/` runs in
-  `tests/test_doc_queries.py` (weekly, and by hand with `NSIDC_DOCS_REMOTE=1`); a block
+- **Documented examples run.** Every python and SQL block in the hand-written guides
+  and the generated collection READMEs, and in the newest decade and year guide of each
+  pole (all generated from one template), runs in `tests/test_doc_queries.py` (weekly, and by hand with `NSIDC_DOCS_REMOTE=1`); a block
   followed by a `text` block must print exactly that.
 - **The conformance allow-list** (`ACCEPTED` in `tests/test_conformance.py`) stays empty
   unless `docs/conformance.md` has a row for the entry.

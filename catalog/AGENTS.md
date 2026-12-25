@@ -38,7 +38,8 @@ Query the item index with DuckDB, for example the months with no monthly file ye
 
 ```sql
 SELECT id, "nsidc:daily_files" AS days
-FROM read_parquet('https://data.source.coop/portolan-mirrors/nsidc-sea-ice/*/items.parquet')
+FROM read_parquet(['https://data.source.coop/portolan-mirrors/nsidc-sea-ice/north/items.parquet',
+                   'https://data.source.coop/portolan-mirrors/nsidc-sea-ice/south/items.parquet'])
 WHERE NOT "nsidc:has_monthly"
 ORDER BY id;
 ```

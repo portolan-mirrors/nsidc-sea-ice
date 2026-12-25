@@ -30,10 +30,12 @@ def main() -> int:
     args = parser.parse_args()
     config = publish.load_config()
     bucket, prefix = publish.split_s3_uri(config["write_prefix"])
-    # sync.json last: CI reads the sync time and the state as one pair
+    # files.parquet last: it is what the next sync compares NSIDC's listing
+    # with, so if any upload fails the old comparison state stays and the next
+    # run rebuilds and republishes.
     files = [(LISTING, f"{prefix}/sync/listing.parquet", "application/vnd.apache.parquet"),
-             (FILES, f"{prefix}/sync/files.parquet", "application/vnd.apache.parquet"),
-             (SYNC, f"{prefix}/sync/sync.json", "application/json")]
+             (SYNC, f"{prefix}/sync/sync.json", "application/json"),
+             (FILES, f"{prefix}/sync/files.parquet", "application/vnd.apache.parquet")]
     for local, key, _ in files:
         print(f"target: s3://{bucket}/{key}")
     if not args.confirm:
@@ -42,9 +44,10 @@ def main() -> int:
     missing = [str(p) for p, _, _ in files if not p.exists()]
     if missing:
         sys.exit(f"missing {missing}; run tools/sync.py first")
-    client = publish.s3_client(publish.aws_session(config), config)
-    for local, key, ctype in files:
-        client.upload_file(str(local), bucket, key, ExtraArgs={"ContentType": ctype})
+    session = publish.aws_session(config)
+    for local, key, ctype in files:  # one at a time, in order, with publish's retries
+        if publish.upload_all(session, bucket, [publish.Upload(local, key, ctype)], config):
+            sys.exit(f"upload of {key} failed; the later state files were not uploaded")
     print("uploaded the sync state")
     return 0
 

@@ -32,8 +32,19 @@ CLAIM = re.compile(r"<!-- claim-check: (.*?)-->", re.S)
 
 
 def docs() -> list[Path]:
+    """The hand-written guides, the generated collection READMEs, and a sample
+    of the generated subcatalog guides: every decade and year guide comes from
+    one template (tools/docs.py), so the newest decade and year of each pole
+    cover it without a hundred near-identical remote queries."""
+    sample = []
+    for coll in sorted(p.parent for p in CATALOG.glob("*/collection.json")):
+        decades = sorted(coll.glob("[12][0-9][0-9]0s/AGENTS.md"))
+        years = sorted(coll.glob("[12][0-9][0-9]0s/[12][0-9][0-9][0-9]/AGENTS.md"))
+        if not decades or not years:
+            raise SystemExit(f"{coll.name}: no generated subcatalog guides; run tools/assemble.py")
+        sample += [decades[-1], years[-1]]
     return [CATALOG / "AGENTS.md", *sorted(CATALOG.glob("*/AGENTS.md")),
-            *sorted(CATALOG.glob("*/README.md"))]
+            *sorted(CATALOG.glob("*/README.md")), *sample]
 
 
 def run_python(code: str) -> tuple[int, str, str]:
