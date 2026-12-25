@@ -41,6 +41,7 @@ import scan  # noqa: E402
 from common import CATALOG, FILES, LISTING, POLES, PUBLIC_BASE, ROOT, WORK  # noqa: E402
 
 PROGRESS = WORK / "scan-progress.parquet"
+BUILD_PENDING = WORK / "build-pending.json"
 SYNC = WORK / "sync.json"
 DIFF = WORK / "sync" / "diff.json"
 PY = sys.executable
@@ -160,7 +161,14 @@ def main() -> int:
     DIFF.write_text(json.dumps(d, indent=1))
     summary = f"{d['added']} added, {d['changed']} changed, {d['removed']} removed NetCDFs"
     print(summary)
-    if not (d["added"] or d["changed"] or d["removed"]) and not a.force:
+    # Locally, work/files.parquet advances before the build; a build that then
+    # failed leaves this marker, naming the rescanned files, so the rerun
+    # builds again and re-renders their overviews.
+    pending_build = (json.loads(BUILD_PENDING.read_text())
+                     if a.local_state and BUILD_PENDING.exists() else None)
+    if pending_build is not None:
+        print(f"a previous build did not finish ({len(pending_build)} rescanned files): building")
+    if not (d["added"] or d["changed"] or d["removed"]) and not a.force and pending_build is None:
         output(changed="false", summary=summary)
         return 0
     if a.dry_run:
@@ -169,8 +177,9 @@ def main() -> int:
         return 0
     # Locally, a failed or interrupted scan keeps its progress in a separate
     # file, used only to skip downloads on the rerun. The diff, the deferral
-    # and the set of rescanned files stay measured against the last completed
-    # state (work/files.parquet), which is replaced only by a clean scan.
+    # and the set of rescanned files stay measured against the last scanned
+    # state (work/files.parquet), which is replaced only by a clean scan; a
+    # failed build after it is caught by BUILD_PENDING.
     progress = scan.read_rows(PROGRESS) if a.local_state else []
     have = {scan.key(r): r for r in state}
     have.update({scan.key(r): r for r in progress})
@@ -183,6 +192,9 @@ def main() -> int:
         return 1
     before = {scan.key(r) for r in state}
     new = [r for r in rows if scan.key(r) not in before]
+    new_names = {r["name"] for r in new} | set(pending_build or [])
+    if a.local_state:
+        BUILD_PENDING.write_text(json.dumps(sorted(new_names)))
     scan.write_rows(rows, FILES)
     PROGRESS.unlink(missing_ok=True)
     SYNC.write_text(json.dumps({
@@ -193,7 +205,7 @@ def main() -> int:
         plan = assemble.overview_plan(pole, [r for r in rows if r["pole"] == pole])
         def path(o, pole=pole):
             return CATALOG / pole / "overviews" / f"{pole}-{o['label']}.tif"
-        for o in overviews_to_render(plan, {r["name"] for r in new},
+        for o in overviews_to_render(plan, new_names,
                                      lambda o: path(o).exists(), a.force):
             run(PY, "tools/make_overview.py", o["row"]["url"], str(path(o)), "--pole", pole)
     run(PY, "tools/assemble.py")
@@ -204,6 +216,7 @@ def main() -> int:
         run(PY, "tools/assemble.py")  # record the new thumbnails' size and checksum
     else:
         print(f"no chiitiler on port {a.chiitiler_port}: the thumbnails stay as they are")
+    BUILD_PENDING.unlink(missing_ok=True)
     output(changed="true", summary=summary)
     return 0
 

@@ -96,7 +96,7 @@
   },
   "sci:doi": "10.7265/b18j-z797",
   "sci:citation": "Meier, W. N., Fetterer, F., Windnagel, A. K., Stewart, J. S. & Stafford, T. (2026). NOAA/NSIDC Climate Data Record of Passive Microwave Sea Ice Concentration. (G02202, Version 6). [Data Set]. Boulder, Colorado USA. National Snow and Ice Data Center. https://doi.org/10.7265/b18j-z797.",
-  "updated": "2026-12-25T06:27:56Z",
+  "updated": "2026-12-25T06:43:29Z",
   "nsidc:source_updated": "2026-12-24T12:58:00Z",
   "assets": {
     "zarr-daily": {

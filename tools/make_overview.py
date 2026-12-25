@@ -25,7 +25,6 @@ import io
 import math
 import sys
 import tempfile
-import urllib.request
 from pathlib import Path
 
 import h5py
@@ -37,7 +36,7 @@ from rasterio.transform import from_origin
 from rasterio.warp import Resampling, calculate_default_transform, reproject
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from listing import UA  # noqa: E402
+from scan import get  # noqa: E402
 
 ZOOM5 = 2 * math.pi * 6378137 / 256 / 2 ** 5
 MERC_LAT = 85.0511287798066
@@ -66,8 +65,7 @@ def rgb(hexcolour: str) -> tuple[int, int, int]:
 
 def read(src: str) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     if src.startswith("http"):
-        with urllib.request.urlopen(urllib.request.Request(src, headers=UA), timeout=120) as r:
-            body = io.BytesIO(r.read())
+        body = io.BytesIO(get(src))  # with retries
     else:
         body = src
     with h5py.File(body, "r") as h:
