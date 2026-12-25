@@ -8,7 +8,7 @@ Daily and monthly sea ice concentration for the Northern Hemisphere from NOAA/NS
 
 ## The Arctic record
 
-Sea ice covers much of the Arctic Ocean and its marginal seas for most of the year and shrinks to its annual low in September. In this record the monthly-mean extent (the area of cells at or above 15 %) of 2025 peaked at 14.33 million km2 in March and fell to 4.96 million km2 in September. The September extent was 7.43 million km2 in 1979 and was lowest in 2012, at 3.73 million km2; the [agent guide](AGENTS.md#recipes) computes every year. The sensors never see the area right around the North Pole, which NSIDC fills by interpolation.
+Sea ice covers much of the Arctic Ocean and its marginal seas for most of the year and shrinks to its annual low in September. In this record the monthly-mean extent (the area of cells at or above 15 %) of 2025 peaked at 14.33 million km2 in March and fell to 4.96 million km2 in September. The September extent was 7.43 million km2 in 1979 and, from 1979 to 2025, was lowest in 2012, at 3.73 million km2; the [agent guide](AGENTS.md#recipes) computes every year. The sensors never see the area right around the North Pole, which NSIDC fills by interpolation.
 
 The method and the satellites: [catalog README](../README.md#how-nsidc-makes-it).
 
@@ -43,7 +43,7 @@ import xarray as xr
 
 url = "https://data.source.coop/portolan-mirrors/nsidc-sea-ice/north/references/monthly.json"
 ds = xr.open_dataset(url, engine="kerchunk", storage_options={"remote_protocol": "https"})
-low = ds.cdr_seaice_conc_monthly.sel(time="2012-09-01")  # the lowest September of the record
+low = ds.cdr_seaice_conc_monthly.sel(time="2012-09-01")  # the lowest September from 1979 to 2025
 print("valid cells", int(low.notnull().sum()), "with ice (15 % or more)", int((low >= 0.15).sum()))
 # low.plot() draws the month (needs matplotlib)
 ```

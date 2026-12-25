@@ -8,7 +8,8 @@ publishing steps. This file lists the rules for changing the repository.
 | Path | Tracked | Published | Made by |
 |---|---|---|---|
 | `catalog/catalog.json` | yes | yes | hand-written; `tools/assemble.py` owns `updated` |
-| `catalog/README.md`, `catalog/AGENTS.md`, `catalog/<pole>/AGENTS.md` | yes | yes | hand-written |
+| `catalog/README.md` | yes | yes | hand-written; `tools/assemble.py` owns the sensor table between the `sensors` markers |
+| `catalog/AGENTS.md`, `catalog/<pole>/AGENTS.md` | yes | yes | hand-written |
 | `catalog/<pole>/collection.json`, `catalog/<pole>/README.md`, `catalog/<pole>/styles/*.json` | yes | yes | `tools/assemble.py` (with `tools/docs.py` and `tools/meta.py`) |
 | `catalog/<pole>/thumbnail.png` | yes | yes | `tools/render_thumbnail.py` (chiitiler) |
 | `catalog/_assets/icon.png` | yes | yes | `tools/icon.py` |

@@ -11,7 +11,8 @@ Output, under catalog/:
   <pole>/<decade>s/catalog.json ...        decade subcatalogs, then year subcatalogs
   <pole>/<decade>s/<year>/<id>/<id>.json   one item per pole and calendar month
 and the tracked, generated files:
-  catalog.json, <pole>/collection.json, <pole>/README.md, <pole>/styles/*.json
+  catalog.json, <pole>/collection.json, <pole>/README.md, <pole>/styles/*.json,
+  and the sensor table between the sensors markers of README.md
 
 An item is one calendar month of one pole: the monthly NetCDF (when NSIDC
 has made it) and every daily NetCDF of the month, each linked in place with
@@ -578,7 +579,7 @@ def main() -> int:
     rows_all = pq.read_table(FILES).to_pylist()
     sync = json.loads(SYNC.read_text())
     updated = sync["synced"]
-    sensor_blocks = {}
+    all_items = []
     for pole in POLES:
         rows = [r for r in rows_all if r["pole"] == pole]
         sel_meta = json.loads(rows[-1]["meta"])[""]["zattrs"]
@@ -602,13 +603,13 @@ def main() -> int:
         dump(cpath, collection_doc(pole, rows, items, children, updated, source_updated,
                                    summaries, tracked))
         (CATALOG / pole / "README.md").write_text(docs.collection_readme(pole, summaries, items))
-        sensor_blocks[pole] = docs.root_sensor_block(items)
+        all_items += items
         print(f"{pole}: {len(items)} items, " + ", ".join(
             f"{f} {s['files']} files {s['first']}..{s['last']}" for f, s in summaries.items()))
-    # The root README holds one sensor table for both poles; it must be one table.
-    if len(set(sensor_blocks.values())) != 1:
-        raise SystemExit("the poles' sensor tables differ; give each collection README its own")
-    write_block(CATALOG / "README.md", sensor_blocks["north"],
+    # One sensor table for both poles in the root README: per sensor, its first
+    # and last month in either pole (one pole can be a month ahead of the other).
+    all_items.sort(key=lambda it: it["properties"]["start_datetime"])
+    write_block(CATALOG / "README.md", docs.root_sensor_block(all_items),
                 "<!-- sensors:start", "<!-- sensors:end -->")
     root = json.loads((CATALOG / "catalog.json").read_text())
     root["updated"] = updated

@@ -154,6 +154,22 @@ def test_overview_classes():
     assert tuple(rgba[:3, 0, 3]) == make_overview.rgb(pal[-1])
 
 
+def test_change_classes():
+    before = np.array([[50, 0, 50, 0, 15, 14, 50, 255, 50]], dtype=np.uint8)
+    after = np.array([[0, 50, 50, 0, 14, 15, 255, 50, 50]], dtype=np.uint8)
+    mask = np.array([[50, 50, 50, 50, 50, 50, 50, 50, 250]], dtype=np.uint8)
+    rgba = make_overview.classify_change(before, after, mask, "north")
+    c = lambda i: tuple(rgba[:3, 0, i])  # noqa: E731
+    pal = make_overview.PALETTES["north"]
+    assert c(0) == make_overview.rgb(make_overview.CHANGE[1][1]), "ice then, open now: lost"
+    assert c(1) == make_overview.rgb(make_overview.CHANGE[2][1]), "open then, ice now: gained"
+    assert c(2) == make_overview.rgb(pal[-3]), "ice in both"
+    assert c(3) == make_overview.rgb(pal[0]), "open in both"
+    assert c(4) == make_overview.rgb(make_overview.CHANGE[1][1]), "15 % then, 14 % now: lost"
+    assert c(5) == make_overview.rgb(make_overview.CHANGE[2][1]), "14 % then, 15 % now: gained"
+    assert rgba[3].tolist() == [[255] * 6 + [0, 0, 0]], "fill in either month and land are transparent"
+
+
 def main() -> int:
     tests = [v for k, v in globals().items() if k.startswith("test_")]
     for t in tests:

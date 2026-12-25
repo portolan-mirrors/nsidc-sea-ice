@@ -28,11 +28,12 @@ POLE = {
             "year and shrinks to its annual low in September. In this record the monthly-mean "
             "extent (the area of cells at or above 15 %) of 2025 peaked at 14.33 million km2 "
             "in March and fell to 4.96 million km2 in September. The September extent was "
-            "7.43 million km2 in 1979 and was lowest in 2012, at 3.73 million km2; the "
+            "7.43 million km2 in 1979 and, from 1979 to 2025, was lowest in 2012, at 3.73 "
+            "million km2; the "
             "[agent guide](AGENTS.md#recipes) computes every year. The sensors never see the "
             "area right around the North Pole, which NSIDC fills by interpolation."),
         # Quickstart: month, comment, stated output (checked weekly)
-        "quick": ("2012-09-01", "the lowest September of the record",
+        "quick": ("2012-09-01", "the lowest September from 1979 to 2025",
                   "valid cells 67403 with ice (15 % or more) 5673"),
         "schema_note": ("North only: bit 128 of the QA flags marks melt, and each NetCDF's "
                         "`cdr_supplementary` group adds the melt-onset day (UG, section 1.3.4)."),
@@ -63,11 +64,12 @@ POLE = {
             "Antarctic sea ice surrounds the continent and most of it melts each summer: in "
             "this record the monthly-mean extent (the area of cells at or above 15 %) of 2025 "
             "fell to 2.49 million km2 in February and grew to 18.28 million km2 in September, "
-            "more than seven times as much. The February extent was lowest in 2023, at 2.05 "
+            "more than seven times as much. From 1979 to 2026 the February extent was lowest "
+            "in 2023, at 2.05 "
             "million km2, and the mean of the Februaries 2017 to 2026 (2.67 million km2) is "
             "below that of 1979 to 1988 (3.38); the [agent guide](AGENTS.md#recipes) "
             "computes both. The South Pole is on land, so the grid has no pole hole."),
-        "quick": ("2023-02-01", "the lowest February of the record",
+        "quick": ("2023-02-01", "the lowest February from 1979 to 2026",
                   "valid cells 83019 with ice (15 % or more) 3272"),
         "schema_note": ("South files never set bit 128 of the QA flags (melt is detected in "
                         "the north only) and have no melt-onset variable (UG, section 1.3.4)."),

@@ -143,6 +143,7 @@ jobs:
           name: tracked-metadata
           path: |
             catalog/catalog.json
+            catalog/README.md
             catalog/north/collection.json
             catalog/north/README.md
             catalog/north/thumbnail.png

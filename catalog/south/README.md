@@ -8,7 +8,7 @@ Daily and monthly sea ice concentration for the Southern Hemisphere from NOAA/NS
 
 ## The Antarctic record
 
-Antarctic sea ice surrounds the continent and most of it melts each summer: in this record the monthly-mean extent (the area of cells at or above 15 %) of 2025 fell to 2.49 million km2 in February and grew to 18.28 million km2 in September, more than seven times as much. The February extent was lowest in 2023, at 2.05 million km2, and the mean of the Februaries 2017 to 2026 (2.67 million km2) is below that of 1979 to 1988 (3.38); the [agent guide](AGENTS.md#recipes) computes both. The South Pole is on land, so the grid has no pole hole.
+Antarctic sea ice surrounds the continent and most of it melts each summer: in this record the monthly-mean extent (the area of cells at or above 15 %) of 2025 fell to 2.49 million km2 in February and grew to 18.28 million km2 in September, more than seven times as much. From 1979 to 2026 the February extent was lowest in 2023, at 2.05 million km2, and the mean of the Februaries 2017 to 2026 (2.67 million km2) is below that of 1979 to 1988 (3.38); the [agent guide](AGENTS.md#recipes) computes both. The South Pole is on land, so the grid has no pole hole.
 
 The method and the satellites: [catalog README](../README.md#how-nsidc-makes-it).
 
@@ -43,7 +43,7 @@ import xarray as xr
 
 url = "https://data.source.coop/portolan-mirrors/nsidc-sea-ice/south/references/monthly.json"
 ds = xr.open_dataset(url, engine="kerchunk", storage_options={"remote_protocol": "https"})
-low = ds.cdr_seaice_conc_monthly.sel(time="2023-02-01")  # the lowest February of the record
+low = ds.cdr_seaice_conc_monthly.sel(time="2023-02-01")  # the lowest February from 1979 to 2026
 print("valid cells", int(low.notnull().sum()), "with ice (15 % or more)", int((low >= 0.15).sum()))
 # low.plot() draws the month (needs matplotlib)
 ```
