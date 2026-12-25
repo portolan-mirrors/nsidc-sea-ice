@@ -13,7 +13,7 @@ name: sync
 # nothing.
 #
 # When something changed, the job downloads and checks only the new and
-# replaced NetCDFs against NSIDC's MD5 manifests, appends their byte ranges
+# replaced NetCDFs against NSIDC's MD5 manifests, copies them to the bucket, appends their byte ranges
 # to the reference stores, rebuilds the items, the overviews and the
 # thumbnails, runs the CI gates, publishes the catalog (publish.py uploads
 # only files whose bytes changed), then the sync state. A second job, with no
@@ -153,6 +153,13 @@ jobs:
             catalog/south/thumbnail.png
             catalog/south/styles/
           if-no-files-found: error
+
+      # NSIDC sends no CORS headers, so the catalog points at byte-for-byte
+      # copies in this bucket. New and replaced NetCDFs are copied (and checked
+      # against NSIDC's MD5) before the references that point at them go out.
+      - name: Copy new NetCDFs to the bucket
+        if: steps.gate.outputs.publish == 'true'
+        run: python tools/publish_data.py --confirm
 
       - name: Publish the catalog
         if: steps.gate.outputs.publish == 'true'

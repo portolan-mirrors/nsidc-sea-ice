@@ -9,7 +9,8 @@ data is NOAA's Climate Data Record of sea ice concentration, produced by the
 data set G02202, version 6. Each 25 km grid cell holds the fraction of its ocean area
 covered by ice.
 
-This catalog is a mirror. NSIDC's NetCDF files stay on NSIDC's server; this catalog adds
+This catalog is a mirror. It holds byte-for-byte copies of NSIDC's NetCDF files (checked
+against NSIDC's MD5 checksums), so that browsers can read them too, and adds
 virtual Zarr stores (kerchunk references) that open each pole's whole daily or monthly
 record as one dataset, one STAC item per pole and month that links the files with
 NSIDC's checksums, overview maps for the data browser, and the docs. Read the
@@ -85,8 +86,8 @@ Each collection README lists its own; these apply to both poles.
   (section 1.1).
 - Sensor changes can shift the record a little; NSIDC chose sensors with similar
   equator crossing times to limit this (UG, section 2.6).
-- Browsers cannot read the stores' chunks: NSIDC's server sends no CORS headers. The
-  overviews hosted here are for the data browser; read the data from Python.
+- The NetCDFs are copies: the items' `via` links name NSIDC's originals. A file NSIDC
+  replaces is copied again by the next daily sync.
 
 ## License and citation
 

@@ -134,8 +134,8 @@ WHERE year = 2023 AND month = 2;
 - No data from 3 December 1987 to 13 January 1988; the monthly files of December 1987
   and January 1988 are fill only, and UG table 14 lists the other fill-only days (for
   example 12 to 24 August 1984). Count valid cells before using a time step.
-- A read of hundreds of chunks at once can meet connection timeouts at NSIDC's server;
-  rerun, or load the time steps in batches.
+- A read of hundreds of chunks at once can meet connection timeouts; rerun, or load
+  the time steps in batches.
 
 ## Related collections
 

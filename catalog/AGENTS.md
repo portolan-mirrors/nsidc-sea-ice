@@ -11,7 +11,9 @@ collections, one per pole, each with:
 
 - `references/daily.json` and `references/monthly.json`: kerchunk reference files that
   open the pole's whole daily or monthly record as one xarray dataset. The chunks are
-  read in place from NSIDC's NetCDFs on noaadata.apps.nsidc.org.
+  read from this mirror's byte-for-byte copies of NSIDC's NetCDFs, under
+  `<pole>/netcdf/` on data.source.coop (NSIDC's originals are on
+  noaadata.apps.nsidc.org, which sends no CORS headers).
 - `items.parquet`: one row per pole and calendar month, with the month's NetCDF links,
   sizes and NSIDC MD5 checksums. The same items are in the decade and year subcatalogs.
 - four overview COGs and styles (three months and a change map), for the data browser only.
@@ -55,9 +57,9 @@ rows; ids are `<pole>-<YYYY>-<MM>`.
 
 ## Quirks that produce silently wrong answers
 
-- Browsers cannot read the stores' chunks: NSIDC's server sends no
-  `Access-Control-Allow-Origin` header. Read the data from Python or another non-browser
-  client. The overview COGs are hosted here and do have CORS.
+- Read the NetCDFs and chunks from this mirror, not from NSIDC: data.source.coop sends
+  `Access-Control-Allow-Origin: *`, so browsers can read them, and NSIDC's server sends
+  no CORS headers.
 - Each pole is on its own polar stereographic grid with the Hughes 1980 ellipsoid
   (EPSG:3411 north, EPSG:3412 south; user guide, table 12), not WGS 84 and not the
   WGS 84 polar stereographic EPSG:3413 or EPSG:3976. The grid is not equal area, so weight cells by their

@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import assemble  # noqa: E402
 import build_refs  # noqa: E402
+import common  # noqa: E402
 import make_overview  # noqa: E402
 import scan  # noqa: E402
 import sync  # noqa: E402
@@ -34,7 +35,7 @@ def row(day: int, name: str | None = None, size: int = 100, **kw) -> dict:
     d = assemble.day(day)
     name = name or f"sic_psn25_{d:%Y%m%d}_am2_v06r00.nc"
     r = {"pole": "north", "freq": "daily", "name": name,
-         "url": f"{build_refs.TEMPLATE}north/daily/{d.year}/{name}", "size": size, "mtime": T0,
+         "url": f"{common.UPSTREAM}/north/daily/{d.year}/{name}", "size": size, "mtime": T0,
          "md5": "0" * 32, "time": day, "platform": "", "sensor": "", "date_created": "",
          "source": "", "software": "", "has_mnf": True, "date": f"{d:%Y%m%d}",
          "chunks": json.dumps({"cdr_seaice_conc": [10 + day, 5]}),
@@ -103,7 +104,8 @@ def test_build_refs():
     assert s["files"] == 2 and s["first"] == "20260101"
     assert json.loads(refs["cdr_seaice_conc/.zarray"])["shape"] == [2, 2, 3]
     assert refs["cdr_seaice_conc/0.0.0"][1:] == [10 + 20454, 5], "sorted by time"
-    assert refs["cdr_seaice_conc/1.0.0"][0].startswith("{{u}}north/daily/2026/")
+    assert refs["cdr_seaice_conc/1.0.0"][0].startswith("{{u}}north/netcdf/daily/2026/")
+    assert doc["templates"]["u"] == common.PUBLIC_BASE + "/", "chunks are read from the copies"
     t = np.frombuffer(base64.b64decode(refs["time/0"].removeprefix("base64:")), dtype="<i8")
     assert t.tolist() == [20454, 20455]
     sensors = np.frombuffer(base64.b64decode(refs["sensor/0"].removeprefix("base64:")), dtype="<U3")
@@ -141,6 +143,24 @@ def test_items():
     assert jan["properties"]["end_datetime"] == "2026-01-31T23:59:59Z"
     assert jan["assets"]["monthly"]["file:checksum"] == "d50110" + "0" * 32
     assert items[1]["properties"]["nsidc:has_monthly"] is False
+    d1 = jan["assets"]["daily-01"]
+    assert d1["href"] == common.hosted_url(rows[0]["url"])
+    assert d1["href"].startswith(common.PUBLIC_BASE + "/north/netcdf/daily/2026/")
+    via = [lk["href"] for lk in jan["links"] if lk["rel"] == "via"]
+    assert rows[0]["url"] in via and m["url"] in via, "every NSIDC original stays a via link"
+
+
+def test_hosted_rel():
+    up = common.UPSTREAM
+    assert common.hosted_rel(f"{up}/south/monthly/x.nc") == "south/netcdf/monthly/x.nc"
+    assert common.hosted_rel(f"{up}/north/daily/1990/x.nc") == "north/netcdf/daily/1990/x.nc"
+    assert common.hosted_rel(f"{up}/ancillary/a.nc") == "ancillary/a.nc"
+    for bad in ("https://example.org/x.nc", f"{up}/north/checksums/x.mnf", f"{up}/east/daily/x.nc"):
+        try:
+            common.hosted_rel(bad)
+        except ValueError:
+            continue
+        raise AssertionError(f"{bad} was accepted")
 
 
 def test_overview_classes():

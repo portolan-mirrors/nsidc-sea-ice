@@ -16,17 +16,21 @@ outside it is. The rules for changing the repository are in [AGENTS.md](AGENTS.m
 
 ## What the mirror holds, and what it does not copy
 
-NSIDC's 36,000 NetCDFs (about 16 GB) stay on NSIDC's server,
-`https://noaadata.apps.nsidc.org/NOAA/G02202_V6/`, which needs no login and answers
-HTTP range requests. The mirror adds, per pole:
+NSIDC's 36,000 NetCDFs (about 16 GB) on `https://noaadata.apps.nsidc.org/NOAA/G02202_V6/`
+are copied byte for byte to this mirror's bucket, at `<pole>/netcdf/{daily/<year>,monthly}/`
+and `ancillary/` (`tools/publish_data.py`). NSIDC's server answers range requests but
+sends no CORS headers, so a browser could not read the originals; data.source.coop does.
+Each copy is checked against NSIDC's MD5 (from its `.mnf` manifests) and the bucket's
+ETag. The catalog points at the copies; each item keeps `via` links to NSIDC's originals.
+The mirror adds, per pole:
 
 | File | What it is |
 |---|---|
-| `references/daily.json`, `references/monthly.json` | kerchunk v1 reference files: one virtual Zarr dataset over every daily or monthly file, each chunk a byte range in NSIDC's file |
-| `items.parquet` and `<decade>s/<year>/<pole>-<YYYY>-<MM>/` | one STAC item per pole and month linking its NetCDFs, with NSIDC's MD5 as `file:checksum` |
+| `<pole>/netcdf/**/*.nc` | the copied NetCDFs (not in git, not under `catalog/`) |
+| `references/daily.json`, `references/monthly.json` | kerchunk v1 reference files: one virtual Zarr dataset over every daily or monthly file, each chunk a byte range in the copied file |
+| `items.parquet` and `<decade>s/<year>/<pole>-<YYYY>-<MM>/` | one STAC item per pole and month linking its copied NetCDFs, with NSIDC's MD5 as `file:checksum` |
 | `overviews/*.tif`, `styles/*.json`, `thumbnail.png` | Web Mercator COGs of three months and of the ice change between the first and newest minimum month, with their MapLibre styles, for the data browser |
 
-The NSIDC server sends no CORS headers, so browsers cannot read the chunks; Python can.
 
 ## Layout
 
@@ -39,6 +43,7 @@ The NSIDC server sends no CORS headers, so browsers cannot read the chunks; Pyth
 | `tools/assemble.py` | Writes the stores, items, subcatalogs, `items.parquet`, collections, styles and generated READMEs |
 | `tools/render_thumbnail.py` | Renders each collection's default style over a basemap with chiitiler |
 | `tools/sync.py` | The daily update: list, diff, scan, rebuild |
+| `tools/publish_data.py` | Copies every NetCDF in the scan state that the bucket lacks (or holds with another size or MD5) from NSIDC to `<pole>/netcdf/`, verifying size, MD5 and ETag |
 | `tools/publish.py`, `tools/publish_state.py` | Upload `catalog/`, then the scan state to `sync/` |
 | `tests/` | The gates (`tests/run_all.py`) |
 | `docs/conformance.md` | Validator findings this catalog accepts, and why |
@@ -67,7 +72,8 @@ state with no download at all; CI uses it.
    scanned; removed ones are dropped. A daily file NSIDC replaces (for example when a
    provisional day is reprocessed) is picked up by its new size or date.
 3. The stores, items, overviews and thumbnails are rebuilt, the gates run, and on
-   `main` the catalog is published, then the scan state. A second job commits the
+   `main` the new NetCDFs are copied (`publish_data.py`), then the catalog is published,
+   then the scan state. A second job commits the
    tracked files the rebuild rewrote.
 4. The run fails, and opens or updates a "Scheduled sync failed" issue, when NSIDC
    changes the grid or variables (`build_refs.py` refuses a store whose files
@@ -87,9 +93,11 @@ Through the `source-coop-proxy` AWS profile (`credential_process = source-coop c
 endpoint `https://data.source.coop`), named in `catalog.publish.yaml`:
 
 ```bash
+python3 tools/publish_data.py --confirm   # first: copy new NetCDFs, so no reference dangles
 python3 tools/publish.py            # dry run: what would change
 python3 tools/publish.py --confirm
 python3 tools/publish_state.py --confirm
+python3 tools/publish_data.py --verify    # every copy present with NSIDC's size and MD5
 ```
 
 Do not export `source-coop creds` into the shell first: environment keys override the

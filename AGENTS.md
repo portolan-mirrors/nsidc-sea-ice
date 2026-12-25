@@ -18,6 +18,7 @@ publishing steps. This file lists the rules for changing the repository.
 | `catalog/<pole>/items.parquet` | no | yes | `tools/assemble.py` |
 | `catalog/<pole>/overviews/*.tif` | no | yes | `tools/make_overview.py` |
 | `work/` | no | `sync/` copies | `tools/listing.py`, `tools/scan.py`, `tools/sync.py` |
+| (bucket only) `<pole>/netcdf/**`, `ancillary/*.nc` | no | yes | `tools/publish_data.py`, copied from NSIDC |
 
 Edit the generators, not their output. Never commit item JSON, Parquet, COG or reference
 files.
@@ -26,9 +27,14 @@ files.
 
 - **The publish boundary.** `catalog/` is the published catalog, and nothing outside it
   is published. `tools/publish_state.py` writes only the three sync state files under
-  `sync/`.
-- **The NetCDFs stay at NSIDC.** Never copy them to the bucket. The scan downloads each
-  file once to read its byte ranges and checksum, then deletes it.
+  `sync/`, and `tools/publish_data.py` only the NetCDF copies.
+- **The NetCDFs are copied, byte for byte.** NSIDC sends no CORS headers, so the catalog
+  points at copies under `<pole>/netcdf/` and `ancillary/` in the bucket, never at
+  noaadata.apps.nsidc.org (that URL stays only as a `via` link). `tools/publish_data.py`
+  is the only path that writes them, and it runs before `tools/publish.py` so no
+  reference dangles. The scan still downloads each file once to read its byte ranges and
+  checksum, then deletes it; the copy step downloads it again and checks it against that
+  MD5.
 - **Every claim in a `catalog/**/AGENTS.md` or README is quoted from a source or measured
   from the data.** Counts and dates that change at each sync are generated
   (`tools/docs.py`) or come from a query, never typed into prose.

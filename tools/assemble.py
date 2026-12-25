@@ -15,8 +15,9 @@ and the tracked, generated files:
   and the sensor table between the sensors markers of README.md
 
 An item is one calendar month of one pole: the monthly NetCDF (when NSIDC
-has made it) and every daily NetCDF of the month, each linked in place with
-its size and NSIDC's MD5. The item JSON is written from the Parquet rows read
+has made it) and every daily NetCDF of the month, each an asset pointing at
+this mirror's byte-for-byte copy (tools/publish_data.py) with its size and
+NSIDC's MD5, and a `via` link to NSIDC's original. The item JSON is written from the Parquet rows read
 back, so the mirror and the items cannot drift (PORTO-FMT-042).
 
 The overview COGs are made by tools/make_overview.py into
@@ -47,7 +48,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_refs  # noqa: E402
 import docs  # noqa: E402
 from common import (CATALOG, DOI_URL, FILES, LANDING, POLES, PUBLIC_BASE,  # noqa: E402
-                    UPSTREAM, UPSTREAM_COLLECTION, WORK, nav_links)
+                    UPSTREAM, UPSTREAM_COLLECTION, WORK, hosted_url, nav_links)
 from meta import ANCILLARY, FIRST_FULL_YEAR, POLE, SENSORS  # noqa: E402
 
 THUMBNAIL_SECTOR = {"north": "the Eurasian Arctic, Greenland Sea to Laptev Sea",
@@ -120,12 +121,13 @@ def month_end(y: int, m: int) -> date:
 def file_asset(r: dict, title: str, what: str) -> dict:
     platform, instrument = SENSORS[r["name"].split("_")[3]]
     return {
-        "href": r["url"],
+        "href": hosted_url(r["url"]),
         "type": NETCDF_TYPE,
         "roles": ["data"],
         "title": title,
-        "description": (f"{what} from {platform} {instrument}: NSIDC's NetCDF4 file, linked in "
-                        "place. Root group: the CDR concentration, its standard deviation and "
+        "description": (f"{what} from {platform} {instrument}: NSIDC's NetCDF4 file, copied "
+                        "byte for byte to this mirror (the item's via links name NSIDC's "
+                        "originals). Root group: the CDR concentration, its standard deviation and "
                         "flags; group cdr_supplementary: the raw NASA Team and Bootstrap fields "
                         "and the surface-type mask."),
         "platform": platform,
@@ -134,6 +136,12 @@ def file_asset(r: dict, title: str, what: str) -> dict:
         "file:size": int(r["size"]),
         "file:checksum": md5_multihash(r["md5"]),
     }
+
+
+def via_link(r: dict) -> dict:
+    """Provenance: the NSIDC original a copied NetCDF was taken from."""
+    return {"rel": "via", "href": r["url"], "type": NETCDF_TYPE,
+            "title": f"NSIDC original of {r['name']}"}
 
 
 # ---------------------------------------------------------------- items
@@ -200,7 +208,7 @@ def build_items(rows: list[dict], pole: str) -> list[dict]:
             "geometry": geom,
             "bbox": bbox,
             "properties": props,
-            "links": [],
+            "links": [via_link(r) for r in ([monthly] if monthly else []) + daily],
             "assets": assets,
         })
     return items
@@ -282,6 +290,7 @@ def write_tree(pole: str, items: list[dict], updated: str) -> list[dict]:
                     {"rel": "self", "href": f"{PUBLIC_BASE}/{pole}/{dname}/{y}/{iid}/{iid}.json",
                      "type": "application/geo+json"},
                     {"rel": "cite-as", "href": DOI_URL, "type": "text/html", "title": "Dataset DOI"},
+                    *[lk for lk in it["links"] if lk["rel"] == "via"],
                 ]
                 dump(ydir / iid / f"{iid}.json", doc)
                 item_links.append({"rel": "item", "href": f"./{iid}/{iid}.json",
@@ -291,7 +300,7 @@ def write_tree(pole: str, items: list[dict], updated: str) -> list[dict]:
             dump(ydir / "catalog.json", subcatalog(
                 f"{pole}-{y}", f"{region} sea ice concentration, {y}",
                 f"The {len(its)} monthly items of {y}: each links that month's daily and monthly "
-                "NetCDFs in place at NSIDC.", rel, 3, "../catalog.json", updated, item_links))
+                "NetCDFs, copied from NSIDC.", rel, 3, "../catalog.json", updated, item_links))
             (ydir / "README.md").write_text(readme)
             (ydir / "AGENTS.md").write_text(agents)
             year_links.append({"rel": "child", "href": f"./{y}/catalog.json",
@@ -409,9 +418,9 @@ def collection_doc(pole: str, rows: list[dict], items: list[dict], children: lis
                 f"Kerchunk version 1 reference file: one Zarr v2 dataset over every {freq} NetCDF "
                 f"of the {p['hemisphere']} ({docs.ymd(s['first'])} to {docs.ymd(s['last'])}), dimensions (time, y, x) "
                 f"= ({s['files']}, {s['grid'][0]}, {s['grid'][1]}). Each chunk is a byte range in "
-                "NSIDC's file, read in place by HTTP range request. Open it with xarray "
-                "(engine='kerchunk') or fsspec's reference file system; see AGENTS.md. The "
-                "upstream host sends no CORS headers, so browsers cannot read the chunks."),
+                "this mirror's byte-for-byte copy of NSIDC's file on data.source.coop, read by "
+                "HTTP range request (CORS enabled, so browsers can read it too). Open it with "
+                "xarray (engine='kerchunk') or fsspec's reference file system; see AGENTS.md."),
             "nsidc:variables": s["variables"],
             **local_file_fields(coll / "references" / f"{freq}.json", tracked_assets.get(key)),
         }
@@ -482,13 +491,14 @@ def collection_doc(pole: str, rows: list[dict], items: list[dict], children: lis
     }
     anc = ANCILLARY[pole]
     assets["ancillary"] = {
-        "href": f"{UPSTREAM}/ancillary/{anc['name']}",
+        "href": hosted_url(f"{UPSTREAM}/ancillary/{anc['name']}"),
         "type": NETCDF_TYPE,
         "roles": ["metadata"],
         "title": "Ancillary grid file (NSIDC): latitude, longitude, surface type, pole-hole masks",
         "description": ("NSIDC's ancillary NetCDF for this grid: cell-centre latitude and "
                         "longitude, the surface-type mask, the land-adjacency field, the "
-                        "monthly invalid-ice mask and the pole-hole bitmask per sensor."),
+                        "monthly invalid-ice mask and the pole-hole bitmask per sensor. Copied byte "
+                        "for byte; the collection's via link names NSIDC's original."),
         "file:size": anc["size"],
         "file:checksum": md5_multihash(anc["md5"]),
     }
@@ -501,6 +511,8 @@ def collection_doc(pole: str, rows: list[dict], items: list[dict], children: lis
          "title": "NOAA/NSIDC Sea Ice Concentration CDR, version 6"},
         {"rel": "parent", "href": "../catalog.json", "type": "application/json"},
         {"rel": "self", "href": f"{PUBLIC_BASE}/{pole}/collection.json", "type": "application/json"},
+        {"rel": "via", "href": f"{UPSTREAM}/ancillary/{anc['name']}", "type": NETCDF_TYPE,
+         "title": "NSIDC original of the ancillary grid file"},
         {"rel": "describedby", "href": "./README.md", "type": "text/markdown", "title": "Collection README"},
         {"rel": "agents", "href": "./AGENTS.md", "type": "text/markdown", "title": "Collection agent guide"},
         {"rel": "via", "href": LANDING, "type": "text/html",

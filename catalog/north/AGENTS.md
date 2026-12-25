@@ -12,11 +12,11 @@ files in this repository's scheduled docs check. The collection's
 |---|---|
 | A time series, a climatology, any computation over many days or months | the virtual Zarr store, `references/monthly.json` or `references/daily.json` |
 | One month's files, their checksums, or which sensor made them | `items.parquet` (DuckDB) or the item JSON |
-| One NetCDF as NSIDC made it | the item's asset `href`, at noaadata.apps.nsidc.org |
+| One NetCDF as NSIDC made it | the item's asset `href`: this mirror's byte-for-byte copy (the item's `via` link is NSIDC's original) |
 
 The stores are kerchunk reference files. xarray reads them with the `kerchunk` engine
 (the `kerchunk`, `fsspec`, `aiohttp`, `zarr` and `xarray` packages); each chunk is one
-cell grid of one day or month, fetched by HTTP range request from NSIDC. Opening a
+cell grid of one day or month, fetched by HTTP range request from this mirror's copy of NSIDC's file. Opening a
 store downloads its whole reference file once (its `file:size` is in
 `collection.json`); the daily one is the larger by far.
 
@@ -167,8 +167,8 @@ WHERE year = 2012 AND month = 9;
 - The stores hold the root group only. The raw NASA Team and Bootstrap fields, the
   melt-onset day and the surface-type mask are in each NetCDF's `cdr_supplementary`
   group: open one file with `xr.open_dataset(..., group="cdr_supplementary")`.
-- A read of hundreds of chunks at once can meet connection timeouts at NSIDC's server;
-  rerun, or load the time steps in batches.
+- A read of hundreds of chunks at once can meet connection timeouts; rerun, or load
+  the time steps in batches.
 - The daily store refreshes when NSIDC adds days; reopen it rather than caching the
   reference file.
 

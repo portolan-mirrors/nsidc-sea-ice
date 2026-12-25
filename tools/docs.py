@@ -35,8 +35,8 @@ def collection_description(pole: str, s: dict) -> str:
         f"The record runs from {ymd(d['first'])} to {ymd(d['last'])} (daily) and "
         f"{ymd(m['first'])} to {ymd(m['last'])} (monthly). Two virtual Zarr stores "
         "(kerchunk references) open the whole daily or monthly record as one dataset and "
-        "read each chunk in place from NSIDC's NetCDF files; one item per calendar month "
-        "links those files with their NSIDC MD5 checksums. Read [AGENTS.md](AGENTS.md) "
+        "read each chunk from this mirror's byte-for-byte copies of NSIDC's NetCDF files; "
+        "one item per calendar month links those files with their NSIDC MD5 checksums. Read [AGENTS.md](AGENTS.md) "
         "before querying."
     )
 
@@ -140,7 +140,9 @@ def collection_readme(pole: str, s: dict, items: list[dict]) -> str:
         "",
         store_table(pole, s),
         "",
-        f"The reference files point into [NSIDC's {pole} folder]({UPSTREAM}/{pole}/). "
+        f"The reference files point into this mirror's copy of [NSIDC's {pole} folder]"
+        f"({UPSTREAM}/{pole}/), at `{pole}/netcdf/` beside this collection: the same bytes, "
+        "checked against NSIDC's MD5, on a host that sends CORS headers. "
         f"One STAC item per calendar month ({len(items):,} items, by decade and then year) "
         "links that month's monthly NetCDF and each daily NetCDF with its size and NSIDC's "
         "MD5; `items.parquet` holds the same items as stac-geoparquet.",
@@ -187,7 +189,7 @@ def collection_readme(pole: str, s: dict, items: list[dict]) -> str:
          + ", ".join(f"`{i}`" for i in missing_monthly) + ".") if missing_monthly else
         "- Every month with daily files also has a monthly file.",
         f"- [Both poles]({ROOT_README}#known-limitations): the 1987-88 gap, accuracy, sensor "
-        "changes, no CORS at NSIDC.",
+        "changes.",
         "",
         "## License, citation and provenance",
         "",
@@ -220,7 +222,7 @@ def year_docs(pole: str, year: int, items: list[dict]) -> tuple[str, str]:
         nav_markdown(rel),
         "",
         f"The monthly items of {year} for the {p['hemisphere']}. Each links that month's "
-        "NetCDFs in place at NSIDC. See the [collection README](../../README.md) for the "
+        "NetCDFs, copied from NSIDC. See the [collection README](../../README.md) for the "
         "variables, license and limitations, and the [agent guide](AGENTS.md) before querying.",
         "",
         "| Item | Daily files | Monthly file | Sensors |",

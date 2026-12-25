@@ -72,5 +72,10 @@ jobs:
           role-session-name: ${{ github.event.repository.name }}-${{ github.run_id }}
           aws-region: us-west-2
 
+      # Copies any NetCDF the published state names that the bucket lacks
+      # (normally none: tools/sync.py's job copies them), so no reference dangles.
+      - name: Copy missing NetCDFs to the bucket
+        run: python3 tools/publish_data.py --confirm
+
       - name: Publish the metadata
         run: python3 tools/publish.py --confirm

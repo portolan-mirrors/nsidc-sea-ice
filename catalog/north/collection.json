@@ -9,7 +9,7 @@
   ],
   "id": "north",
   "title": "Sea ice concentration, Northern Hemisphere (NOAA/NSIDC CDR v6)",
-  "description": "Daily and monthly sea ice concentration for the Northern Hemisphere from NOAA/NSIDC's passive microwave Climate Data Record, version 6 ([G02202](https://nsidc.org/data/g02202/versions/6)), on the 25 km NSIDC Sea Ice Polar Stereographic North grid (EPSG:3411). The record runs from 1978-10-25 to 2026-12-18 (daily) and 1978-11 to 2026-11 (monthly). Two virtual Zarr stores (kerchunk references) open the whole daily or monthly record as one dataset and read each chunk in place from NSIDC's NetCDF files; one item per calendar month links those files with their NSIDC MD5 checksums. Read [AGENTS.md](AGENTS.md) before querying.",
+  "description": "Daily and monthly sea ice concentration for the Northern Hemisphere from NOAA/NSIDC's passive microwave Climate Data Record, version 6 ([G02202](https://nsidc.org/data/g02202/versions/6)), on the 25 km NSIDC Sea Ice Polar Stereographic North grid (EPSG:3411). The record runs from 1978-10-25 to 2026-12-18 (daily) and 1978-11 to 2026-11 (monthly). Two virtual Zarr stores (kerchunk references) open the whole daily or monthly record as one dataset and read each chunk from this mirror's byte-for-byte copies of NSIDC's NetCDF files; one item per calendar month links those files with their NSIDC MD5 checksums. Read [AGENTS.md](AGENTS.md) before querying.",
   "keywords": [
     "sea ice",
     "sea ice concentration",
@@ -107,7 +107,7 @@
         "index"
       ],
       "title": "Virtual Zarr store, daily (17585 NetCDFs, kerchunk references)",
-      "description": "Kerchunk version 1 reference file: one Zarr v2 dataset over every daily NetCDF of the Northern Hemisphere (1978-10-25 to 2026-12-18), dimensions (time, y, x) = (17585, 448, 304). Each chunk is a byte range in NSIDC's file, read in place by HTTP range request. Open it with xarray (engine='kerchunk') or fsspec's reference file system; see AGENTS.md. The upstream host sends no CORS headers, so browsers cannot read the chunks.",
+      "description": "Kerchunk version 1 reference file: one Zarr v2 dataset over every daily NetCDF of the Northern Hemisphere (1978-10-25 to 2026-12-18), dimensions (time, y, x) = (17585, 448, 304). Each chunk is a byte range in this mirror's byte-for-byte copy of NSIDC's file on data.source.coop, read by HTTP range request (CORS enabled, so browsers can read it too). Open it with xarray (engine='kerchunk') or fsspec's reference file system; see AGENTS.md.",
       "nsidc:variables": [
         "cdr_seaice_conc",
         "cdr_seaice_conc_interp_spatial_flag",
@@ -115,8 +115,8 @@
         "cdr_seaice_conc_qa_flag",
         "cdr_seaice_conc_stdev"
       ],
-      "file:size": 10066161,
-      "file:checksum": "12203f2aee2814958fba83afd746cf385fbbcd3010097978ea28b74474ccf3ef7a6b"
+      "file:size": 10681729,
+      "file:checksum": "122057ec76ebbc549921700d0aba5b76945943997ead952c559491cb27046237b505"
     },
     "zarr-monthly": {
       "href": "./references/monthly.json",
@@ -126,14 +126,14 @@
         "index"
       ],
       "title": "Virtual Zarr store, monthly (577 NetCDFs, kerchunk references)",
-      "description": "Kerchunk version 1 reference file: one Zarr v2 dataset over every monthly NetCDF of the Northern Hemisphere (1978-11 to 2026-11), dimensions (time, y, x) = (577, 448, 304). Each chunk is a byte range in NSIDC's file, read in place by HTTP range request. Open it with xarray (engine='kerchunk') or fsspec's reference file system; see AGENTS.md. The upstream host sends no CORS headers, so browsers cannot read the chunks.",
+      "description": "Kerchunk version 1 reference file: one Zarr v2 dataset over every monthly NetCDF of the Northern Hemisphere (1978-11 to 2026-11), dimensions (time, y, x) = (577, 448, 304). Each chunk is a byte range in this mirror's byte-for-byte copy of NSIDC's file on data.source.coop, read by HTTP range request (CORS enabled, so browsers can read it too). Open it with xarray (engine='kerchunk') or fsspec's reference file system; see AGENTS.md.",
       "nsidc:variables": [
         "cdr_seaice_conc_monthly",
         "cdr_seaice_conc_monthly_qa_flag",
         "cdr_seaice_conc_monthly_stdev"
       ],
-      "file:size": 232101,
-      "file:checksum": "1220980eb9bf6e392d1b77270fe0a03a36c66519ed6ad127d2892bc9bc46764e0dfc"
+      "file:size": 244311,
+      "file:checksum": "122034dbe0ee9e560e19db716658cd143e88216d97f92017ee549d35d43231f47f64"
     },
     "items": {
       "href": "./items.parquet",
@@ -143,8 +143,8 @@
       ],
       "title": "Item index (stac-geoparquet)",
       "description": "One row per item (pole and calendar month), with every NetCDF asset.",
-      "file:size": 776047,
-      "file:checksum": "12207c48148ae1892df7dd0a3fb99048cfa3633b665b0a0b76ef999ce410bd39d158"
+      "file:size": 880805,
+      "file:checksum": "12205215f28a8a7c71e9a5c718bdda413d0b76721c1b43cf1e710c143de486213b8a"
     },
     "overview-latest": {
       "href": "./overviews/north-2026-11.tif",
@@ -263,13 +263,13 @@
       "file:checksum": "12203d0553a5802c29f1a3b3e1c2ea04fc2c3c829aa1cc8694cd1011cfe36a6a48c3"
     },
     "ancillary": {
-      "href": "https://noaadata.apps.nsidc.org/NOAA/G02202_V6/ancillary/G02202-ancillary-psn25-v06r00.nc",
+      "href": "https://data.source.coop/portolan-mirrors/nsidc-sea-ice/ancillary/G02202-ancillary-psn25-v06r00.nc",
       "type": "application/x-netcdf",
       "roles": [
         "metadata"
       ],
       "title": "Ancillary grid file (NSIDC): latitude, longitude, surface type, pole-hole masks",
-      "description": "NSIDC's ancillary NetCDF for this grid: cell-centre latitude and longitude, the surface-type mask, the land-adjacency field, the monthly invalid-ice mask and the pole-hole bitmask per sensor.",
+      "description": "NSIDC's ancillary NetCDF for this grid: cell-centre latitude and longitude, the surface-type mask, the land-adjacency field, the monthly invalid-ice mask and the pole-hole bitmask per sensor. Copied byte for byte; the collection's via link names NSIDC's original.",
       "file:size": 3891495,
       "file:checksum": "d501100f3ac9b5c1d73a9642a91653962b5f49"
     }
@@ -290,6 +290,12 @@
       "rel": "self",
       "href": "https://data.source.coop/portolan-mirrors/nsidc-sea-ice/north/collection.json",
       "type": "application/json"
+    },
+    {
+      "rel": "via",
+      "href": "https://noaadata.apps.nsidc.org/NOAA/G02202_V6/ancillary/G02202-ancillary-psn25-v06r00.nc",
+      "type": "application/x-netcdf",
+      "title": "NSIDC original of the ancillary grid file"
     },
     {
       "rel": "describedby",

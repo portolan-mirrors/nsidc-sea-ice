@@ -6,7 +6,7 @@ scan state, the file is downloaded to a temporary directory, its MD5 is
 compared with NSIDC's .mnf manifest (and its size with the listing), and
 kerchunk's HDF5 scanner records, for each root-group variable, the byte
 offset and length of its one chunk. The file is then deleted. Nothing is
-uploaded: the NetCDFs stay at NSIDC and the references point at them.
+uploaded here: tools/publish_data.py copies the verified files to the bucket.
 
 State: work/files.parquet, one row per file:
   pole, freq, name, url, size, mtime, md5, time (days since 1970-01-01),

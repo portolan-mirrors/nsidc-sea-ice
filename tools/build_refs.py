@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the four virtual Zarr stores: kerchunk reference files over NSIDC's NetCDFs.
+"""Write the four virtual Zarr stores: kerchunk reference files over the mirrored NetCDFs.
 
 One store per pole and frequency, from the scan state (tools/scan.py):
 
@@ -7,10 +7,12 @@ One store per pole and frequency, from the scan state (tools/scan.py):
   catalog/<pole>/references/monthly.json   every monthly file of the pole
 
 Each is a kerchunk version 1 reference set: a Zarr v2 hierarchy whose chunk
-keys point at byte ranges inside the upstream files, so a Zarr reader opens
-the whole record as one dataset and fetches only the chunks it needs, by HTTP
-range request, from noaadata.apps.nsidc.org. The URL prefix is a kerchunk
-template (``{{u}}``), which fsspec expands.
+keys point at byte ranges inside the NetCDFs, so a Zarr reader opens the whole
+record as one dataset and fetches only the chunks it needs, by HTTP range
+request. The files are this mirror's byte-for-byte copies of NSIDC's
+(tools/publish_data.py) on data.source.coop, which sends CORS headers, so a
+browser can read the chunks too; NSIDC's own server sends none. The URL
+prefix is a kerchunk template (``{{u}}``), which fsspec expands.
 
 The store holds the root-group variables of the files (the CDR
 concentration and its flags and standard deviation). The ``cdr_supplementary``
@@ -42,9 +44,9 @@ import numpy as np
 import pyarrow.parquet as pq
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import CATALOG, FILES, FREQS, POLES, UPSTREAM  # noqa: E402
+from common import CATALOG, FILES, FREQS, POLES, PUBLIC_BASE, hosted_rel  # noqa: E402
 
-TEMPLATE = UPSTREAM + "/"
+TEMPLATE = PUBLIC_BASE + "/"
 SENSOR_ATTRS = {
     "long_name": "Sensor code from the file name",
     "comment": ("n07 Nimbus-7 SMMR; F08, F11, F13 DMSP SSM/I; F17 DMSP SSMIS; "
@@ -99,7 +101,8 @@ def build(rows: list[dict], pole: str, freq: str) -> tuple[dict, dict]:
         "time_coverage_end": rows[-1]["name"].split("_")[2],
         "comment": (f"Virtual Zarr store (kerchunk references) over {n} {freq} NetCDF files of "
                     f"NSIDC G02202 version 6, {pole}ern hemisphere, root group only. Chunks are "
-                    "read in place from https://noaadata.apps.nsidc.org/NOAA/G02202_V6/. "
+                    "read from this mirror's byte-for-byte copies of the files of "
+                    "https://noaadata.apps.nsidc.org/NOAA/G02202_V6/. "
                     "Built by https://github.com/portolan-mirrors/nsidc-sea-ice."),
     })
     refs = {".zgroup": json.dumps({"zarr_format": 2}), ".zattrs": json.dumps(root)}
@@ -129,9 +132,7 @@ def build(rows: list[dict], pole: str, freq: str) -> tuple[dict, dict]:
             if ch is None:  # HDF5 never wrote the chunk: Zarr returns the fill value
                 unallocated[var] += 1
                 continue
-            if not r["url"].startswith(TEMPLATE):
-                raise SystemExit(f"{r['url']} is outside {TEMPLATE}")
-            refs[f"{var}/{i}.0.0"] = ["{{u}}" + r["url"][len(TEMPLATE):], ch[0], ch[1]]
+            refs[f"{var}/{i}.0.0"] = ["{{u}}" + hosted_rel(r["url"]), ch[0], ch[1]]
     meta = {k: json.loads(v) for k, v in refs.items()
             if k.rsplit("/", 1)[-1] in (".zgroup", ".zattrs", ".zarray")}
     refs[".zmetadata"] = json.dumps({"zarr_consolidated_format": 1, "metadata": meta})
