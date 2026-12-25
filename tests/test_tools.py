@@ -22,6 +22,7 @@ import assemble  # noqa: E402
 import build_refs  # noqa: E402
 import common  # noqa: E402
 import make_overview  # noqa: E402
+import publish_data  # noqa: E402
 import scan  # noqa: E402
 import sync  # noqa: E402
 
@@ -161,6 +162,52 @@ def test_hosted_rel():
         except ValueError:
             continue
         raise AssertionError(f"{bad} was accepted")
+
+
+class FakeBucket:
+    def __init__(self, etag=None):
+        self.puts, self.etag = [], etag
+
+    def put_object(self, **kw):
+        self.puts.append(kw)
+        import hashlib
+        return {"ETag": '"%s"' % (self.etag or hashlib.md5(kw["Body"]).hexdigest())}
+
+
+def test_copy_one():
+    import hashlib
+    body = b"netcdf bytes"
+    good = {"url": "u", "rel": "north/netcdf/daily/2026/x.nc", "size": len(body),
+            "md5": hashlib.md5(body).hexdigest()}
+    real = publish_data.fetch
+    try:
+        publish_data.fetch = lambda url, rate=0: body
+        for bad, why in ((dict(good, size=len(body) + 1), "a wrong size"),
+                         (dict(good, md5="0" * 32), "a wrong MD5")):
+            b = FakeBucket()
+            try:
+                publish_data.copy_one(b, "bk", "k", bad)
+                raise AssertionError(f"{why} was uploaded")
+            except ValueError:
+                pass
+            assert b.puts == [], f"{why} reached put_object"
+        b = FakeBucket()
+        publish_data.copy_one(b, "bk", "p/north/netcdf/daily/2026/x.nc", good)
+        assert [(x["Bucket"], x["Key"], x["Body"]) for x in b.puts] == [
+            ("bk", "p/north/netcdf/daily/2026/x.nc", body)], "one upload, to the key asked"
+        try:
+            publish_data.copy_one(FakeBucket(etag="f" * 32), "bk", "k", good)
+            raise AssertionError("a wrong returned ETag was accepted")
+        except ValueError:
+            pass
+    finally:
+        publish_data.fetch = real
+
+
+def test_copy_todo():
+    want = [{"rel": r, "size": 5, "md5": "m"} for r in ("a", "b", "c", "d")]
+    index = {"p/a": (5, "m"), "p/b": (6, "m"), "p/c": (5, "x")}
+    assert [w["rel"] for w in publish_data.todo(want, index, "p")] == ["b", "c", "d"]
 
 
 def test_overview_classes():

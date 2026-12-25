@@ -6,7 +6,7 @@
   ],
   "id": "nsidc-sea-ice",
   "title": "NOAA/NSIDC Sea Ice Concentration CDR, version 6",
-  "description": "Daily and monthly passive microwave sea ice concentration for the Arctic and the Antarctic since October 1978, from NOAA/NSIDC's Climate Data Record version 6 ([G02202](https://nsidc.org/data/g02202/versions/6)), as virtual Zarr stores over NSIDC's NetCDF files, which stay in place at NSIDC. A mirror by Portolan; read [AGENTS.md](AGENTS.md) before querying.",
+  "description": "Daily and monthly passive microwave sea ice concentration for the Arctic and the Antarctic since October 1978, from NOAA/NSIDC's Climate Data Record version 6 ([G02202](https://nsidc.org/data/g02202/versions/6)), as virtual Zarr stores over this mirror's byte-for-byte copies of NSIDC's NetCDF files, which browsers can read. A mirror by Portolan; read [AGENTS.md](AGENTS.md) before querying.",
   "links": [
     {
       "rel": "root",
