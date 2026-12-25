@@ -14,7 +14,7 @@ collections, one per pole, each with:
   read in place from NSIDC's NetCDFs on noaadata.apps.nsidc.org.
 - `items.parquet`: one row per pole and calendar month, with the month's NetCDF links,
   sizes and NSIDC MD5 checksums. The same items are in the decade and year subcatalogs.
-- three overview COGs and styles, for the data browser only.
+- four overview COGs and styles (three months and a change map), for the data browser only.
 
 Start with the collection guide: [north](north/AGENTS.md) or [south](south/AGENTS.md).
 
@@ -23,6 +23,8 @@ Start with the collection guide: [north](north/AGENTS.md) or [south](south/AGENT
 Open a store with xarray. Install `xarray`, `kerchunk`, `fsspec`, `aiohttp` and `zarr`:
 
 ```python
+import aiohttp  # noqa: F401  (the "kerchunk" engine reads https chunks through aiohttp)
+import kerchunk  # noqa: F401  (provides xarray's "kerchunk" engine)
 import xarray as xr
 
 url = "https://data.source.coop/portolan-mirrors/nsidc-sea-ice/south/references/monthly.json"

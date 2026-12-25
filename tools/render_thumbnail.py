@@ -4,7 +4,7 @@
 Adapted from the portolan-thumbnails skill (render_one.sh, buildstyle.py and
 frame.py), as in portolan-mirrors/pgc-dems. It frames the collection bbox to
 3:2 in Web Mercator and draws the overview COG of the default style (the
-newest month) over the Esri World Light Gray canvas. chiitiler reads no COG,
+newest month) over the Esri World Dark Gray canvas. chiitiler reads no COG,
 so rasterio cuts the overview to the frame as one PNG, which a local HTTP
 server hands to chiitiler as an image source. It then runs the skill's
 Gate 1: a probe with no basemap must differ from a blank render and be at
@@ -26,6 +26,7 @@ import contextlib
 import hashlib
 import json
 import math
+import sys
 import tempfile
 import urllib.request
 from pathlib import Path
@@ -36,9 +37,13 @@ from rasterio.transform import from_bounds
 from rasterio.warp import Resampling, reproject
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from meta import THUMBNAIL_WINDOW  # noqa: E402
 CATALOG = ROOT / "catalog"
+# Dark canvas: white ice and the pale high-concentration classes would vanish
+# into a light basemap.
 BASEMAP = ("https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/"
-           "World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}")
+           "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}")
 R = 6378137.0
 
 
@@ -143,7 +148,10 @@ def render(port: int, coll_dir: Path, size: int) -> bool:
     if not overview.exists():
         print(f"{coll['id']}: {overview} is missing; the previous thumbnail stays")
         return False
-    bbox = frame(*coll["extent"]["spatial"]["bbox"][0])
+    # A polar collection's bbox spans every longitude, and framing it to 3:2 in
+    # Web Mercator fills the card with the rest of the world. Frame the sector
+    # in meta.THUMBNAIL_WINDOW instead.
+    bbox = frame(*THUMBNAIL_WINDOW[coll["id"]], margin=0.0)
     w, s, e, n = bbox
     with tempfile.TemporaryDirectory() as td:
         cut(overview, bbox, size, Path(td) / "frame.png")

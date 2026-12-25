@@ -24,7 +24,7 @@ HTTP range requests. The mirror adds, per pole:
 |---|---|
 | `references/daily.json`, `references/monthly.json` | kerchunk v1 reference files: one virtual Zarr dataset over every daily or monthly file, each chunk a byte range in NSIDC's file |
 | `items.parquet` and `<decade>s/<year>/<pole>-<YYYY>-<MM>/` | one STAC item per pole and month linking its NetCDFs, with NSIDC's MD5 as `file:checksum` |
-| `overviews/*.tif`, `styles/*.json`, `thumbnail.png` | Web Mercator COGs of three months and their MapLibre styles, for the data browser |
+| `overviews/*.tif`, `styles/*.json`, `thumbnail.png` | Web Mercator COGs of three months and of the ice change between the first and newest minimum month, with their MapLibre styles, for the data browser |
 
 The NSIDC server sends no CORS headers, so browsers cannot read the chunks; Python can.
 

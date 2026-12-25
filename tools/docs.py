@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections import Counter
 
-from common import (DOI_URL, LANDING, PUBLIC_BASE, UPSTREAM, UPSTREAM_COLLECTION,
+from common import (DOI_URL, LANDING, PUBLIC_BASE, UPSTREAM,
                     browser_url, nav_markdown)
 from meta import POLE, SENSORS
 
@@ -46,11 +46,11 @@ def store_table(pole: str, s: dict) -> str:
     for freq in ("daily", "monthly"):
         x = s[freq]
         rows.append(
-            f"| {freq} | `{PUBLIC_BASE}/{pole}/references/{freq}.json` | {x['files']:,} | "
+            f"| [{freq}](references/{freq}.json) | {x['files']:,} | "
             f"{ymd(x['first'])} | {ymd(x['last'])} | {x['netcdf_bytes'] / 1e9:,.2f} |")
     return "\n".join([
-        "| Store | Reference file | NetCDF files | First | Last | NetCDF GB at NSIDC |",
-        "|---|---|---:|---|---|---:|",
+        "| Store | NetCDF files | First | Last | NetCDF GB at NSIDC |",
+        "|---|---:|---|---|---:|",
         *rows,
     ])
 
@@ -71,9 +71,8 @@ def sensor_table(items: list[dict]) -> str:
 
 def decade_table(pole: str, items: list[dict]) -> str:
     dec = Counter(it["properties"]["year"] // 10 * 10 for it in items)
-    rows = [f"| [{d}s]({browser_url(f'{pole}/{d}s/catalog.json')}) | {n} | [README]({d}s/README.md) |"
-            for d, n in sorted(dec.items())]
-    return "\n".join(["| Decade | Monthly items | Docs |", "|---|---:|---|", *rows])
+    return "Items by decade: " + ", ".join(
+        f"[{d}s]({d}s/README.md) ({n})" for d, n in sorted(dec.items())) + "."
 
 
 def missing_days(items: list[dict]) -> list[str]:
@@ -95,12 +94,33 @@ def missing_days(items: list[dict]) -> list[str]:
     return out
 
 
+ROOT_README = "../README.md"
+
+
+def schema_lines(pole: str, s: dict) -> list[str]:
+    daily = ", ".join(f"`{v}`" for v in s["daily"]["variables"])
+    monthly = ", ".join(f"`{v}`" for v in s["monthly"]["variables"])
+    p = POLE[pole]
+    return [
+        f"- Daily store, dimensions (time, y, x) = ({s['daily']['files']:,}, "
+        f"{p['shape'][0]}, {p['shape'][1]}): {daily}.",
+        f"- Monthly store, ({s['monthly']['files']:,}, {p['shape'][0]}, {p['shape'][1]}): "
+        f"{monthly}.",
+        "- Both: `sensor` (the code of each time step's file), `time`, `y`, `x` (cell "
+        "centres in metres on the grid) and `crs` (the grid mapping, with `proj4text` and "
+        "`crs_wkt`).",
+        "- " + p["schema_note"],
+    ]
+
+
 def collection_readme(pole: str, s: dict, items: list[dict]) -> str:
+    """The collection README. What both poles share (the method, the variable
+    meanings, the sensors, the common limitations and the full citation) is in
+    the root README, once."""
     p = POLE[pole]
     gaps = missing_days(items)
     rel = f"{pole}/collection.json"
     missing_monthly = [it["id"] for it in items if not it["properties"]["nsidc:has_monthly"]]
-    other = "south" if pole == "north" else "north"
     return "\n".join([
         f"# {p['title']}",
         "",
@@ -110,146 +130,80 @@ def collection_readme(pole: str, s: dict, items: list[dict]) -> str:
         "",
         collection_description(pole, s),
         "",
-        "## What the data shows",
+        f"## The {p['region']} record",
         "",
-        "Sea ice concentration is the fraction of each 25 km grid cell's ocean area that sea "
-        f"ice covers, from 0 to 1 ([user guide]({UG}), section 1.2). NSIDC derives it from "
-        "satellite passive microwave brightness temperatures with two NASA Goddard algorithms, "
-        "NASA Team and Bootstrap, and for each cell keeps the higher of the two estimates "
-        "(user guide, section 1.1). NSIDC produces it to NOAA's Climate Data Record criteria, "
-        "which \"emphasize transparent and reproducible processing\" (section 1.1), from six "
-        "satellites in turn since October 1978 (table below). A concentration of 15 % is the threshold \"commonly used to "
-        "define the ice edge and [that] can be used to easily quantify the total extent\" "
-        "(user guide, section 1.3.4.2).",
+        p["story"],
         "",
-        f"The producer is the NOAA Climate Data Record Program at the [National Snow and Ice "
-        f"Data Center]({LANDING}); the authors are W. N. Meier, F. Fetterer, A. K. Windnagel, "
-        "J. S. Stewart and T. Stafford.",
+        f"The method and the satellites: [catalog README]({ROOT_README}#how-nsidc-makes-it).",
         "",
         "## What is in this collection",
         "",
         store_table(pole, s),
         "",
-        "Each store is a kerchunk version 1 reference file: open it with xarray and every "
-        "chunk is read by HTTP range request from the NetCDF at "
-        f"[noaadata.apps.nsidc.org]({UPSTREAM}/{pole}/). The stores hold the root group of "
-        "the files: the concentration, its standard deviation, the QA flags and the spatial "
-        "and temporal interpolation flags. The NetCDFs' `cdr_supplementary` group (raw NASA "
-        "Team and Bootstrap fields, melt onset, surface-type mask) is not in the stores; "
-        "it is in every linked file.",
-        "",
-        f"There is one STAC item per calendar month ({len(items):,} items, grouped by decade "
-        "and year). An item links the month's monthly NetCDF and every daily NetCDF, each "
-        "with its size and NSIDC's MD5 checksum. `items.parquet` holds the same items as "
-        "stac-geoparquet.",
+        f"The reference files point into [NSIDC's {pole} folder]({UPSTREAM}/{pole}/). "
+        f"One STAC item per calendar month ({len(items):,} items, by decade and then year) "
+        "links that month's monthly NetCDF and each daily NetCDF with its size and NSIDC's "
+        "MD5; `items.parquet` holds the same items as stac-geoparquet.",
         "",
         decade_table(pole, items),
         "",
-        "The overview COGs and styles show the newest month, the newest "
-        f"{p['minimum_label']} (the month of the annual minimum) and {p['minimum_label']} "
-        "1979, the first full year.",
+        f"The overviews and styles show the newest month, the newest {p['minimum_label']} "
+        f"and {p['minimum_label']} 1979 in seven concentration classes ({p['palette_note']}), "
+        f"and a fourth map of where the newest {p['minimum_label']} has lost or gained ice "
+        f"against {p['minimum_label']} 1979.",
         "",
-        "### Sensors",
+        "### Schema",
         "",
-        sensor_table(items),
+        *schema_lines(pole, s),
         "",
-        "### Variables in the stores",
-        "",
-        "| Variable (daily / monthly) | Meaning (user guide, section 1.3.4) |",
-        "|---|---|",
-        "| `cdr_seaice_conc` / `cdr_seaice_conc_monthly` | Sea ice concentration, 0 to 1 after "
-        "the scale factor of 0.01; 255 (NaN once decoded) is fill: land, coast, lake or no data |",
-        "| `cdr_seaice_conc_stdev` / `cdr_seaice_conc_monthly_stdev` | Standard deviation of the "
-        "NASA Team and Bootstrap estimates over the cell and its eight neighbours; high values "
-        "mean lower confidence |",
-        "| `cdr_seaice_conc_qa_flag` / `cdr_seaice_conc_monthly_qa_flag` | Bit flags, summed. "
-        "Daily: 1 Bootstrap weather filter, 2 NASA Team weather filter, 4 land spillover, "
-        "8 no input data, 16 invalid-ice mask, 32 spatial interpolation, 64 temporal "
-        "interpolation, 128 melt detected (north only). Monthly: 1 mean above 15 %, 2 mean "
-        "above 30 %, 4 half the days above 15 %, 8 half the days above 30 %, 16 invalid-ice "
-        "mask, 32 spatial interpolation, 64 temporal interpolation, 128 melt (the flag "
-        "meanings in each file) |",
-        "| `cdr_seaice_conc_interp_spatial_flag` (daily) | Which brightness temperature "
-        "channels were spatially interpolated, summed; 0 none |",
-        "| `cdr_seaice_conc_interp_temporal_flag` (daily) | Temporal gap filling: a two-digit "
-        "value gives the days before and after used; 1 to 5 one-sided from the future, 10, 20, "
-        "30 one-sided from the past; 0 none |",
-        "| `sensor` | The sensor code of each time step's file (table above) |",
-        "| `time`, `y`, `x`, `crs` | Day (days since 1970-01-01; a month's first day for the "
-        "monthly store), the polar stereographic cell centres in metres, the grid mapping |",
+        f"Flag and fill decoding: [Variables]({ROOT_README}#variables).",
         "",
         "## Quickstart",
         "",
         "```python",
+        'import aiohttp  # noqa: F401  (the "kerchunk" engine reads https chunks through aiohttp)',
+        'import kerchunk  # noqa: F401  (provides xarray\'s "kerchunk" engine)',
         "import xarray as xr",
         "",
         f'url = "{PUBLIC_BASE}/{pole}/references/monthly.json"',
         'ds = xr.open_dataset(url, engine="kerchunk", storage_options={"remote_protocol": "https"})',
-        f"conc = ds.cdr_seaice_conc_monthly.sel(time=\"2020-0{p['minimum_month']}\")",
-        "print(conc.shape, float(conc.max()))  # one month's grid; conc.plot() draws it with matplotlib",
+        f"low = ds.cdr_seaice_conc_monthly.sel(time=\"{p['quick'][0]}\")  # {p['quick'][1]}",
+        'print("valid cells", int(low.notnull().sum()), "with ice (15 % or more)", int((low >= 0.15).sum()))',
+        "# low.plot() draws the month (needs matplotlib)",
         "```",
         "",
-        "The [agent guide](AGENTS.md) has the extent time series, a daily recipe, and how to "
-        "read a single NetCDF instead.",
+        "```text",
+        p["quick"][2],
+        "```",
+        "",
+        f"The [agent guide](AGENTS.md) has {p['agents_teaser']}.",
         "",
         "## Known limitations",
         "",
-        "- The concentration in the Arctic pole hole, the area around the North Pole that "
-        "the sensors do not see, is spatially interpolated, and its size changes with the "
-        "sensor. NSIDC advises caution with it in trends and climatologies (user guide, "
-        "section 1.4.1)." if pole == "north" else
-        "- The Southern Hemisphere has no pole hole: the South Pole is on land.",
-        "- No data exists from 3 December 1987 to 13 January 1988 (a satellite problem). "
-        "NSIDC also lists daily and monthly files that exist but hold only fill values, and "
-        "days with partly missing fields that can make extent look too low (user guide, "
-        "section 1.5, tables 14 and 15). Check the QA flag and the count of valid cells "
-        "before trusting one day.",
+        *[f"- {x}" for x in p["limitations"]],
         ("- Days with no daily file at NSIDC: " + ", ".join(gaps) + ".") if gaps else
         "- Every day from the first to the last daily file has a file.",
-        "- Accuracy is about 5 % in mid-winter away from the coast and the ice edge; "
-        "other studies find differences above 20 % from operational ice charts in summer "
-        "(user guide, section 2.5). Comprehensive validation of the CDR fields has not "
-        "taken place (section 1.1).",
-        "- Sensor changes (table above) can shift the record a little; NSIDC chose sensors "
-        "with similar equator crossing times to limit this (user guide, section 2.6).",
-        "- The grid is not equal area: true scale is at 70 degrees latitude, so a cell's "
-        "true area varies across the grid. Weight by cell area to compute extent or area "
-        "(the agent guide shows how).",
-        "- The browser cannot read the stores' chunks: NSIDC's server sends no CORS headers. "
-        "The overviews here are for the data browser; use Python for the data.",
-        "- The record lags real time by weeks; NSIDC's [near-real-time CDR]"
-        f"({NRT}) fills the gap and is not mirrored here.",
         ("- Months with daily files but no monthly file yet: "
          + ", ".join(f"`{i}`" for i in missing_monthly) + ".") if missing_monthly else
         "- Every month with daily files also has a monthly file.",
+        f"- [Both poles]({ROOT_README}#known-limitations): the 1987-88 gap, accuracy, sensor "
+        "changes, no CORS at NSIDC.",
         "",
-        "## License and citation",
+        "## License, citation and provenance",
         "",
-        "A U.S. Government work. The [data.gov record](" + DATAGOV + ") names the "
-        "[U.S. Government Works](https://www.usa.gov/government-works) license, and every "
-        "NetCDF's `license` attribute reads \"No constraints on data access or use\". NSIDC "
-        "asks that every use cite the data set:",
-        "",
-        "> Meier, W. N., Fetterer, F., Windnagel, A. K., Stewart, J. S. & Stafford, T. (2026). "
-        "NOAA/NSIDC Climate Data Record of Passive Microwave Sea Ice Concentration. (G02202, "
-        "Version 6). [Data Set]. Boulder, Colorado USA. National Snow and Ice Data Center. "
-        f"[doi:10.7265/b18j-z797]({DOI_URL}).",
-        "",
-        "NSIDC's own STAC collection gives its license as `proprietary`; this catalog "
-        "uses `other` with the data.gov license link instead.",
-        "",
-        "## Provenance",
-        "",
-        f"- Source: [NSIDC's HTTPS folder]({UPSTREAM}/) (no login), listed in full on every "
-        f"sync. NSIDC's [STAC collection]({UPSTREAM_COLLECTION}) lists the same files.",
-        "- Each new or changed NetCDF is downloaded once, checked against NSIDC's `.mnf` MD5 "
-        "manifest, and scanned with kerchunk for the byte range of each variable's chunk; the "
-        "file is then deleted. Nothing but metadata, references, overviews and docs is hosted.",
-        "- The tools are in the [source repository](https://github.com/portolan-mirrors/nsidc-sea-ice), "
-        "which describes the scheduled sync.",
-        f"- The other pole: [{other}](../{other}/README.md).",
+        "A U.S. Government work ([data.gov](" + DATAGOV + ")); cite "
+        f"[doi:10.7265/b18j-z797]({DOI_URL}) ([full citation]({ROOT_README}#license-and-citation)). "
+        "Each NetCDF was checked against NSIDC's MD5 manifest when scanned; the "
+        "[source repository](https://github.com/portolan-mirrors/nsidc-sea-ice) describes the "
+        "daily sync.",
         "",
     ])
+
+
+def root_sensor_block(items: list[dict]) -> str:
+    """The sensor table in the root README, between its markers."""
+    return "\n".join(["<!-- sensors:start (generated by tools/assemble.py) -->", "",
+                      sensor_table(items), "", "<!-- sensors:end -->"])
 
 
 def year_docs(pole: str, year: int, items: list[dict]) -> tuple[str, str]:

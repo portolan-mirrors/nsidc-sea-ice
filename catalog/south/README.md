@@ -6,93 +6,62 @@
 
 Daily and monthly sea ice concentration for the Southern Hemisphere from NOAA/NSIDC's passive microwave Climate Data Record, version 6 ([G02202](https://nsidc.org/data/g02202/versions/6)), on the 25 km NSIDC Sea Ice Polar Stereographic South grid (EPSG:3412). The record runs from 1978-10-25 to 2026-12-18 (daily) and 1978-11 to 2026-11 (monthly). Two virtual Zarr stores (kerchunk references) open the whole daily or monthly record as one dataset and read each chunk in place from NSIDC's NetCDF files; one item per calendar month links those files with their NSIDC MD5 checksums. Read [AGENTS.md](AGENTS.md) before querying.
 
-## What the data shows
+## The Antarctic record
 
-Sea ice concentration is the fraction of each 25 km grid cell's ocean area that sea ice covers, from 0 to 1 ([user guide](https://nsidc.org/sites/default/files/documents/user-guide/g02202-v006-userguide.pdf), section 1.2). NSIDC derives it from satellite passive microwave brightness temperatures with two NASA Goddard algorithms, NASA Team and Bootstrap, and for each cell keeps the higher of the two estimates (user guide, section 1.1). NSIDC produces it to NOAA's Climate Data Record criteria, which "emphasize transparent and reproducible processing" (section 1.1), from six satellites in turn since October 1978 (table below). A concentration of 15 % is the threshold "commonly used to define the ice edge and [that] can be used to easily quantify the total extent" (user guide, section 1.3.4.2).
+Antarctic sea ice surrounds the continent and most of it melts each summer: in this record the monthly-mean extent (the area of cells at or above 15 %) of 2025 fell to 2.49 million km2 in February and grew to 18.28 million km2 in September, more than seven times as much. The February extent was lowest in 2023, at 2.05 million km2, and the mean of the Februaries 2017 to 2026 (2.67 million km2) is below that of 1979 to 1988 (3.38); the [agent guide](AGENTS.md#recipes) computes both. The South Pole is on land, so the grid has no pole hole.
 
-The producer is the NOAA Climate Data Record Program at the [National Snow and Ice Data Center](https://nsidc.org/data/g02202/versions/6); the authors are W. N. Meier, F. Fetterer, A. K. Windnagel, J. S. Stewart and T. Stafford.
+The method and the satellites: [catalog README](../README.md#how-nsidc-makes-it).
 
 ## What is in this collection
 
-| Store | Reference file | NetCDF files | First | Last | NetCDF GB at NSIDC |
-|---|---|---:|---|---|---:|
-| daily | `https://data.source.coop/portolan-mirrors/nsidc-sea-ice/south/references/daily.json` | 17,585 | 1978-10-25 | 2026-12-18 | 6.86 |
-| monthly | `https://data.source.coop/portolan-mirrors/nsidc-sea-ice/south/references/monthly.json` | 577 | 1978-11 | 2026-11 | 0.22 |
+| Store | NetCDF files | First | Last | NetCDF GB at NSIDC |
+|---|---:|---|---|---:|
+| [daily](references/daily.json) | 17,585 | 1978-10-25 | 2026-12-18 | 6.86 |
+| [monthly](references/monthly.json) | 577 | 1978-11 | 2026-11 | 0.22 |
 
-Each store is a kerchunk version 1 reference file: open it with xarray and every chunk is read by HTTP range request from the NetCDF at [noaadata.apps.nsidc.org](https://noaadata.apps.nsidc.org/NOAA/G02202_V6/south/). The stores hold the root group of the files: the concentration, its standard deviation, the QA flags and the spatial and temporal interpolation flags. The NetCDFs' `cdr_supplementary` group (raw NASA Team and Bootstrap fields, melt onset, surface-type mask) is not in the stores; it is in every linked file.
+The reference files point into [NSIDC's south folder](https://noaadata.apps.nsidc.org/NOAA/G02202_V6/south/). One STAC item per calendar month (579 items, by decade and then year) links that month's monthly NetCDF and each daily NetCDF with its size and NSIDC's MD5; `items.parquet` holds the same items as stac-geoparquet.
 
-There is one STAC item per calendar month (579 items, grouped by decade and year). An item links the month's monthly NetCDF and every daily NetCDF, each with its size and NSIDC's MD5 checksum. `items.parquet` holds the same items as stac-geoparquet.
+Items by decade: [1970s](1970s/README.md) (15), [1980s](1980s/README.md) (120), [1990s](1990s/README.md) (120), [2000s](2000s/README.md) (120), [2010s](2010s/README.md) (120), [2020s](2020s/README.md) (84).
 
-| Decade | Monthly items | Docs |
-|---|---:|---|
-| [1970s](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/nsidc-sea-ice/south/1970s/catalog.json) | 15 | [README](1970s/README.md) |
-| [1980s](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/nsidc-sea-ice/south/1980s/catalog.json) | 120 | [README](1980s/README.md) |
-| [1990s](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/nsidc-sea-ice/south/1990s/catalog.json) | 120 | [README](1990s/README.md) |
-| [2000s](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/nsidc-sea-ice/south/2000s/catalog.json) | 120 | [README](2000s/README.md) |
-| [2010s](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/nsidc-sea-ice/south/2010s/catalog.json) | 120 | [README](2010s/README.md) |
-| [2020s](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/nsidc-sea-ice/south/2020s/catalog.json) | 84 | [README](2020s/README.md) |
+The overviews and styles show the newest month, the newest February and February 1979 in seven concentration classes (deep teal open water through sea greens to white ice), and a fourth map of where the newest February has lost or gained ice against February 1979.
 
-The overview COGs and styles show the newest month, the newest February (the month of the annual minimum) and February 1979, the first full year.
+### Schema
 
-### Sensors
+- Daily store, dimensions (time, y, x) = (17,585, 332, 316): `cdr_seaice_conc`, `cdr_seaice_conc_interp_spatial_flag`, `cdr_seaice_conc_interp_temporal_flag`, `cdr_seaice_conc_qa_flag`, `cdr_seaice_conc_stdev`.
+- Monthly store, (577, 332, 316): `cdr_seaice_conc_monthly`, `cdr_seaice_conc_monthly_qa_flag`, `cdr_seaice_conc_monthly_stdev`.
+- Both: `sensor` (the code of each time step's file), `time`, `y`, `x` (cell centres in metres on the grid) and `crs` (the grid mapping, with `proj4text` and `crs_wkt`).
+- South files never set bit 128 of the QA flags (melt is detected in the north only) and have no melt-onset variable (UG, section 1.3.4).
 
-| Code | Platform | Instrument | First month | Last month |
-|---|---|---|---|---|
-| `n07` | Nimbus-7 | SMMR | 1978-10 | 1987-07 |
-| `F08` | DMSP 5D-2/F8 | SSM/I | 1987-07 | 1991-12 |
-| `F11` | DMSP 5D-2/F11 | SSM/I | 1991-12 | 1995-09 |
-| `F13` | DMSP 5D-2/F13 | SSM/I | 1995-10 | 2007-12 |
-| `F17` | DMSP 5D-3/F17 | SSMIS | 2008-01 | 2024-12 |
-| `am2` | GCOM-W1 | AMSR2 | 2025-01 | 2026-12 |
-
-### Variables in the stores
-
-| Variable (daily / monthly) | Meaning (user guide, section 1.3.4) |
-|---|---|
-| `cdr_seaice_conc` / `cdr_seaice_conc_monthly` | Sea ice concentration, 0 to 1 after the scale factor of 0.01; 255 (NaN once decoded) is fill: land, coast, lake or no data |
-| `cdr_seaice_conc_stdev` / `cdr_seaice_conc_monthly_stdev` | Standard deviation of the NASA Team and Bootstrap estimates over the cell and its eight neighbours; high values mean lower confidence |
-| `cdr_seaice_conc_qa_flag` / `cdr_seaice_conc_monthly_qa_flag` | Bit flags, summed. Daily: 1 Bootstrap weather filter, 2 NASA Team weather filter, 4 land spillover, 8 no input data, 16 invalid-ice mask, 32 spatial interpolation, 64 temporal interpolation, 128 melt detected (north only). Monthly: 1 mean above 15 %, 2 mean above 30 %, 4 half the days above 15 %, 8 half the days above 30 %, 16 invalid-ice mask, 32 spatial interpolation, 64 temporal interpolation, 128 melt (the flag meanings in each file) |
-| `cdr_seaice_conc_interp_spatial_flag` (daily) | Which brightness temperature channels were spatially interpolated, summed; 0 none |
-| `cdr_seaice_conc_interp_temporal_flag` (daily) | Temporal gap filling: a two-digit value gives the days before and after used; 1 to 5 one-sided from the future, 10, 20, 30 one-sided from the past; 0 none |
-| `sensor` | The sensor code of each time step's file (table above) |
-| `time`, `y`, `x`, `crs` | Day (days since 1970-01-01; a month's first day for the monthly store), the polar stereographic cell centres in metres, the grid mapping |
+Flag and fill decoding: [Variables](../README.md#variables).
 
 ## Quickstart
 
 ```python
+import aiohttp  # noqa: F401  (the "kerchunk" engine reads https chunks through aiohttp)
+import kerchunk  # noqa: F401  (provides xarray's "kerchunk" engine)
 import xarray as xr
 
 url = "https://data.source.coop/portolan-mirrors/nsidc-sea-ice/south/references/monthly.json"
 ds = xr.open_dataset(url, engine="kerchunk", storage_options={"remote_protocol": "https"})
-conc = ds.cdr_seaice_conc_monthly.sel(time="2020-02")
-print(conc.shape, float(conc.max()))  # one month's grid; conc.plot() draws it with matplotlib
+low = ds.cdr_seaice_conc_monthly.sel(time="2023-02-01")  # the lowest February of the record
+print("valid cells", int(low.notnull().sum()), "with ice (15 % or more)", int((low >= 0.15).sum()))
+# low.plot() draws the month (needs matplotlib)
 ```
 
-The [agent guide](AGENTS.md) has the extent time series, a daily recipe, and how to read a single NetCDF instead.
+```text
+valid cells 83019 with ice (15 % or more) 3272
+```
+
+The [agent guide](AGENTS.md) has the February extent from 1979, the 2025 daily maximum, the global extent of both poles joined on time, and an item query.
 
 ## Known limitations
 
-- The Southern Hemisphere has no pole hole: the South Pole is on land.
-- No data exists from 3 December 1987 to 13 January 1988 (a satellite problem). NSIDC also lists daily and monthly files that exist but hold only fill values, and days with partly missing fields that can make extent look too low (user guide, section 1.5, tables 14 and 15). Check the QA flag and the count of valid cells before trusting one day.
+- There is no pole hole; the continent is fill (NaN).
+- The grid (EPSG:3412, Hughes 1980 ellipsoid) has true scale at 70 S; weight by cell area. The user guide's table 12 gives 331 rows, but the files have 332.
 - Days with no daily file at NSIDC: 2026-08-09, 2026-08-10.
-- Accuracy is about 5 % in mid-winter away from the coast and the ice edge; other studies find differences above 20 % from operational ice charts in summer (user guide, section 2.5). Comprehensive validation of the CDR fields has not taken place (section 1.1).
-- Sensor changes (table above) can shift the record a little; NSIDC chose sensors with similar equator crossing times to limit this (user guide, section 2.6).
-- The grid is not equal area: true scale is at 70 degrees latitude, so a cell's true area varies across the grid. Weight by cell area to compute extent or area (the agent guide shows how).
-- The browser cannot read the stores' chunks: NSIDC's server sends no CORS headers. The overviews here are for the data browser; use Python for the data.
-- The record lags real time by weeks; NSIDC's [near-real-time CDR](https://nsidc.org/data/g10016) fills the gap and is not mirrored here.
 - Months with daily files but no monthly file yet: `south-1978-10`, `south-2026-12`.
+- [Both poles](../README.md#known-limitations): the 1987-88 gap, accuracy, sensor changes, no CORS at NSIDC.
 
-## License and citation
+## License, citation and provenance
 
-A U.S. Government work. The [data.gov record](https://catalog.data.gov/dataset/noaa-nsidc-climate-data-record-of-passive-microwave-sea-ice-concentration-version-6) names the [U.S. Government Works](https://www.usa.gov/government-works) license, and every NetCDF's `license` attribute reads "No constraints on data access or use". NSIDC asks that every use cite the data set:
-
-> Meier, W. N., Fetterer, F., Windnagel, A. K., Stewart, J. S. & Stafford, T. (2026). NOAA/NSIDC Climate Data Record of Passive Microwave Sea Ice Concentration. (G02202, Version 6). [Data Set]. Boulder, Colorado USA. National Snow and Ice Data Center. [doi:10.7265/b18j-z797](https://doi.org/10.7265/b18j-z797).
-
-NSIDC's own STAC collection gives its license as `proprietary`; this catalog uses `other` with the data.gov license link instead.
-
-## Provenance
-
-- Source: [NSIDC's HTTPS folder](https://noaadata.apps.nsidc.org/NOAA/G02202_V6/) (no login), listed in full on every sync. NSIDC's [STAC collection](https://noaadata.apps.nsidc.org/NOAA/G02202_V6/stac/sea-ice-concentration/collection.json) lists the same files.
-- Each new or changed NetCDF is downloaded once, checked against NSIDC's `.mnf` MD5 manifest, and scanned with kerchunk for the byte range of each variable's chunk; the file is then deleted. Nothing but metadata, references, overviews and docs is hosted.
-- The tools are in the [source repository](https://github.com/portolan-mirrors/nsidc-sea-ice), which describes the scheduled sync.
-- The other pole: [north](../north/README.md).
+A U.S. Government work ([data.gov](https://catalog.data.gov/dataset/noaa-nsidc-climate-data-record-of-passive-microwave-sea-ice-concentration-version-6)); cite [doi:10.7265/b18j-z797](https://doi.org/10.7265/b18j-z797) ([full citation](../README.md#license-and-citation)). Each NetCDF was checked against NSIDC's MD5 manifest when scanned; the [source repository](https://github.com/portolan-mirrors/nsidc-sea-ice) describes the daily sync.

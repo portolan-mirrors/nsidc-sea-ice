@@ -104,7 +104,8 @@ def overviews_to_render(plan: dict, new_names: set[str], exists, force: bool) ->
     """The overview months whose COG is missing, or whose source file was just
     (re)scanned, or all of them under --force."""
     return [o for o in plan.values()
-            if force or o["row"]["name"] in new_names or not exists(o)]
+            if force or not exists(o) or o["row"]["name"] in new_names
+            or ("base" in o and o["base"]["name"] in new_names)]
 
 
 def ancillary_changes(listed: dict[str, tuple[str, int]]) -> list[str]:
@@ -207,7 +208,8 @@ def main() -> int:
             return CATALOG / pole / "overviews" / f"{pole}-{o['label']}.tif"
         for o in overviews_to_render(plan, new_names,
                                      lambda o: path(o).exists(), a.force):
-            run(PY, "tools/make_overview.py", o["row"]["url"], str(path(o)), "--pole", pole)
+            since = ["--since", o["base"]["url"]] if "base" in o else []
+            run(PY, "tools/make_overview.py", o["row"]["url"], str(path(o)), "--pole", pole, *since)
     run(PY, "tools/assemble.py")
     if chiitiler_up(a.chiitiler_port):
         r = subprocess.run([PY, "tools/render_thumbnail.py", "--port", str(a.chiitiler_port)], cwd=ROOT)

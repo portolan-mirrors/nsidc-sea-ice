@@ -56,6 +56,9 @@ PROJ4 = {
              "+a=6378273 +b=6356889.449 +units=m +no_defs",
 }
 OCEAN, LAKE, POLEHOLE = 50, 75, 100
+# --since: ice (15 % or more) in the earlier month against the later one.
+CHANGE = [("open water in both", None), ("ice lost", "#d1495b"),
+          ("ice gained", "#edae49"), ("ice in both", None)]  # None: from the pole's palette
 
 
 def rgb(hexcolour: str) -> tuple[int, int, int]:
@@ -87,6 +90,22 @@ def classify(conc: np.ndarray, mask: np.ndarray, pole: str) -> np.ndarray:
             out[b][sel] = v
         out[3][sel] = 255
         lower = upper
+    return out
+
+
+def classify_change(before: np.ndarray, after: np.ndarray, mask: np.ndarray,
+                    pole: str) -> np.ndarray:
+    """RGBA of the four change classes; land, lakes and fill in either month transparent."""
+    out = np.zeros((4,) + after.shape, dtype=np.uint8)
+    water = ((mask == OCEAN) | (mask == POLEHOLE)) & (before <= 100) & (after <= 100)
+    was, now = before >= 15, after >= 15
+    # ice in both: a pale class colour, not white, so it stands apart from a light basemap
+    colours = [PALETTES[pole][0], CHANGE[1][1], CHANGE[2][1], PALETTES[pole][-3]]
+    for sel, colour in zip([~was & ~now, was & ~now, ~was & now, was & now], colours):
+        sel = sel & water
+        for b, v in enumerate(rgb(colour)):
+            out[b][sel] = v
+        out[3][sel] = 255
     return out
 
 
@@ -146,9 +165,17 @@ def main() -> int:
     ap.add_argument("src")
     ap.add_argument("out", type=Path)
     ap.add_argument("--pole", choices=sorted(PROJ4), required=True)
+    ap.add_argument("--since", metavar="EARLIER_SRC",
+                    help="map the change in ice (15 %% or more) from this earlier monthly file to SRC")
     a = ap.parse_args()
     conc, mask, x, y = read(a.src)
-    rgba = classify(conc, mask, a.pole)
+    if a.since:
+        before, mask0, x0, y0 = read(a.since)
+        if not (np.array_equal(x, x0) and np.array_equal(y, y0)):
+            raise SystemExit("the two files are on different grids")
+        rgba = classify_change(before, conc, mask, a.pole)
+    else:
+        rgba = classify(conc, mask, a.pole)
     if not rgba[3].any():
         raise SystemExit(f"{a.src}: no valid ocean cell")
     write(rgba, x, y, a.pole, a.out)

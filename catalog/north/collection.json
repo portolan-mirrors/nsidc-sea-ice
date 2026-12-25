@@ -96,7 +96,7 @@
   },
   "sci:doi": "10.7265/b18j-z797",
   "sci:citation": "Meier, W. N., Fetterer, F., Windnagel, A. K., Stewart, J. S. & Stafford, T. (2026). NOAA/NSIDC Climate Data Record of Passive Microwave Sea Ice Concentration. (G02202, Version 6). [Data Set]. Boulder, Colorado USA. National Snow and Ice Data Center. https://doi.org/10.7265/b18j-z797.",
-  "updated": "2026-12-25T06:43:29Z",
+  "updated": "2026-12-25T06:58:57Z",
   "nsidc:source_updated": "2026-12-24T12:58:00Z",
   "assets": {
     "zarr-daily": {
@@ -191,6 +191,21 @@
       "file:size": 851841,
       "file:checksum": "1220c91302253cf6e82a1e7724194b840c99079d3f7520b251056df193918c986f97"
     },
+    "overview-change": {
+      "href": "./overviews/north-change-1979-09-2026-09.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "visual",
+        "overview"
+      ],
+      "title": "Overview COG, ice change September 1979 to September 2026",
+      "description": "Ice (15 % or more) in September 1979 against September 2026 in four classes (lost, gained, ice in both, open in both) as 8-bit RGBA, Web Mercator at zoom 5 (4,892 m), nearest-neighbour from the 25 km grid. Web Mercator stops at 85.05 degrees. Made by tools/make_overview.py from sic_psn25_197909_n07_v06r00.nc and sic_psn25_202609_am2_v06r00.nc.",
+      "start_datetime": "1979-09-01T00:00:00Z",
+      "end_datetime": "2026-09-30T23:59:59Z",
+      "proj:code": "EPSG:3857",
+      "file:size": 730639,
+      "file:checksum": "1220f80de0f9161a5d0c7f891aad94c0ecfcb5d07a1ac99a8dbdf0d81b7f5f7bc362"
+    },
     "style-latest-month": {
       "href": "./styles/latest-month.json",
       "type": "application/vnd.mapbox.style+json",
@@ -225,6 +240,17 @@
       "file:size": 979,
       "file:checksum": "1220f1fefb88256e2942affda2a6354eb095950a173b2344c79c16184e091784e594"
     },
+    "style-minimum-change": {
+      "href": "./styles/minimum-change.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style"
+      ],
+      "title": "September ice change since 1979",
+      "description": "Where the monthly mean of September 1979 and of September 2026 had sea ice (15 % or more): red where it was ice then and open water now, amber where it was open water then and ice now, a pale class colour where it was ice in both and the open-water colour where it was open in both; land, lakes and cells with no data in either month are transparent. Needs maplibre-cog-protocol for the cog:// source.",
+      "file:size": 1040,
+      "file:checksum": "12208413e5f0487d6565c38bb30cd9809d401ca7a606d99edc560f9395c2f4f00157"
+    },
     "thumbnail": {
       "href": "./thumbnail.png",
       "type": "image/png",
@@ -232,9 +258,9 @@
         "thumbnail"
       ],
       "title": "Thumbnail",
-      "description": "The default style at the collection's full extent, over a basemap.",
-      "file:size": 180858,
-      "file:checksum": "1220e759cd8a5b0ecb6f4d2fb9f31063d89fba0649cf3840649355cb4cd16a3d1e2b"
+      "description": "The default style (the newest month) over the Eurasian Arctic, Greenland Sea to Laptev Sea, on Esri's World Dark Gray canvas.",
+      "file:size": 110086,
+      "file:checksum": "12203d0553a5802c29f1a3b3e1c2ea04fc2c3c829aa1cc8694cd1011cfe36a6a48c3"
     },
     "ancillary": {
       "href": "https://noaadata.apps.nsidc.org/NOAA/G02202_V6/ancillary/G02202-ancillary-psn25-v06r00.nc",

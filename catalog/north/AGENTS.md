@@ -3,7 +3,8 @@
 Every claim here is quoted from NSIDC's [user guide](https://nsidc.org/sites/default/files/documents/user-guide/g02202-v006-userguide.pdf)
 (UG) or measured from the data, and every example below runs against the published
 files in this repository's scheduled docs check. The collection's
-[README](README.md) has the variables, the sensors and the current record span.
+[README](README.md) has the schema and the current record span; the
+[catalog README](../README.md#variables) decodes the variables and lists the sensors.
 
 ## Pick the access path
 
@@ -27,6 +28,8 @@ above 15 % concentration. The grid is polar stereographic with true scale at 70 
 map's areal scale factor at the cell centre:
 
 ```python
+import aiohttp  # noqa: F401  (the "kerchunk" engine reads https chunks through aiohttp)
+import kerchunk  # noqa: F401  (provides xarray's "kerchunk" engine)
 import numpy as np
 import pyproj
 import xarray as xr
@@ -103,6 +106,8 @@ method, so its September extents differ from these.
 The daily minimum of 2025, with the sensor that observed it, from the daily store:
 
 ```python
+import aiohttp  # noqa: F401  (the "kerchunk" engine reads https chunks through aiohttp)
+import kerchunk  # noqa: F401  (provides xarray's "kerchunk" engine)
 import numpy as np
 import pyproj
 import xarray as xr

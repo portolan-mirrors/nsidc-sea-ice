@@ -81,6 +81,10 @@ def test_overviews_to_render():
     assert [o["label"] for o in sync.overviews_to_render(plan, {"y.nc"}, have, False)] == ["2026-09"]
     assert len(sync.overviews_to_render(plan, set(), have, True)) == 2
     assert len(sync.overviews_to_render(plan, set(), lambda o: False, False)) == 2
+    plan["change"] = {"label": "change-1979-09-2026-09", "row": {"name": "y.nc"},
+                      "base": {"name": "z.nc"}}
+    assert [o["label"] for o in sync.overviews_to_render(plan, {"z.nc"}, have, False)] == \
+        ["change-1979-09-2026-09"], "a rescanned base month re-renders the change map"
 
 
 def test_ancillary_check():

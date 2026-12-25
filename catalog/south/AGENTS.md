@@ -2,7 +2,8 @@
 
 Every claim here is quoted from NSIDC's [user guide](https://nsidc.org/sites/default/files/documents/user-guide/g02202-v006-userguide.pdf)
 (UG) or measured from the data; the examples run against the published files in the
-weekly docs check. The [README](README.md) lists the variables, sensors and record span.
+weekly docs check. The [README](README.md) has the schema and the record span; the
+[catalog README](../README.md#variables) decodes the variables and lists the sensors.
 The access paths and the decoding rules are the same as for the Arctic; the
 [north guide](../north/AGENTS.md#pick-the-access-path) explains them once.
 
@@ -15,6 +16,8 @@ last ten years. Cells are weighted by true area, because the grid is polar
 stereographic with true scale at 70 S (UG, table 12):
 
 ```python
+import aiohttp  # noqa: F401  (the "kerchunk" engine reads https chunks through aiohttp)
+import kerchunk  # noqa: F401  (provides xarray's "kerchunk" engine)
 import numpy as np
 import pyproj
 import xarray as xr
@@ -43,6 +46,8 @@ years 48 lowest 2023 2.05
 Extents are in million km2. The 2025 winter maximum, from the daily store:
 
 ```python
+import aiohttp  # noqa: F401  (the "kerchunk" engine reads https chunks through aiohttp)
+import kerchunk  # noqa: F401  (provides xarray's "kerchunk" engine)
 import numpy as np
 import pyproj
 import xarray as xr
@@ -67,6 +72,8 @@ Both poles together: the global monthly extent of 2025, joining the two monthly
 stores on `time`:
 
 ```python
+import aiohttp  # noqa: F401  (the "kerchunk" engine reads https chunks through aiohttp)
+import kerchunk  # noqa: F401  (provides xarray's "kerchunk" engine)
 import numpy as np
 import pyproj
 import xarray as xr

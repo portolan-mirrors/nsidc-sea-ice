@@ -96,7 +96,7 @@
   },
   "sci:doi": "10.7265/b18j-z797",
   "sci:citation": "Meier, W. N., Fetterer, F., Windnagel, A. K., Stewart, J. S. & Stafford, T. (2026). NOAA/NSIDC Climate Data Record of Passive Microwave Sea Ice Concentration. (G02202, Version 6). [Data Set]. Boulder, Colorado USA. National Snow and Ice Data Center. https://doi.org/10.7265/b18j-z797.",
-  "updated": "2026-12-25T06:43:29Z",
+  "updated": "2026-12-25T06:58:57Z",
   "nsidc:source_updated": "2026-12-24T12:58:00Z",
   "assets": {
     "zarr-daily": {
@@ -191,6 +191,21 @@
       "file:size": 609953,
       "file:checksum": "12201fef61f01badc58f75029771b48967349b6ef81833cf03b8191fc08486f1fca0"
     },
+    "overview-change": {
+      "href": "./overviews/south-change-1979-02-2026-02.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "visual",
+        "overview"
+      ],
+      "title": "Overview COG, ice change February 1979 to February 2026",
+      "description": "Ice (15 % or more) in February 1979 against February 2026 in four classes (lost, gained, ice in both, open in both) as 8-bit RGBA, Web Mercator at zoom 5 (4,892 m), nearest-neighbour from the 25 km grid. Web Mercator stops at 85.05 degrees. Made by tools/make_overview.py from sic_pss25_197902_n07_v06r00.nc and sic_pss25_202602_am2_v06r00.nc.",
+      "start_datetime": "1979-02-01T00:00:00Z",
+      "end_datetime": "2026-02-28T23:59:59Z",
+      "proj:code": "EPSG:3857",
+      "file:size": 531674,
+      "file:checksum": "122026eee06c485bbe8608991296c6420c2eeb867102390d42365fdd388acbaa908d"
+    },
     "style-latest-month": {
       "href": "./styles/latest-month.json",
       "type": "application/vnd.mapbox.style+json",
@@ -225,6 +240,17 @@
       "file:size": 983,
       "file:checksum": "1220800736cf40822888e30af79a86728034722e17b5bc56fdd730b82fffddf23d92"
     },
+    "style-minimum-change": {
+      "href": "./styles/minimum-change.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style"
+      ],
+      "title": "February ice change since 1979",
+      "description": "Where the monthly mean of February 1979 and of February 2026 had sea ice (15 % or more): red where it was ice then and open water now, amber where it was open water then and ice now, a pale class colour where it was ice in both and the open-water colour where it was open in both; land, lakes and cells with no data in either month are transparent. Needs maplibre-cog-protocol for the cog:// source.",
+      "file:size": 1039,
+      "file:checksum": "122023bf36832826e6a9c469d21f1ed018ebf3bdf3b37680a156eaba5ea5d1991bcd"
+    },
     "thumbnail": {
       "href": "./thumbnail.png",
       "type": "image/png",
@@ -232,9 +258,9 @@
         "thumbnail"
       ],
       "title": "Thumbnail",
-      "description": "The default style at the collection's full extent, over a basemap.",
-      "file:size": 180869,
-      "file:checksum": "12201bc2f59fc7c67991992dbe3ad82eb588e8808194687d869ba79b1c1b184077e2"
+      "description": "The default style (the newest month) over the Weddell Sea and the Antarctic Peninsula, on Esri's World Dark Gray canvas.",
+      "file:size": 106216,
+      "file:checksum": "12202c197b7f0f8e4f52b33060dbe4f01585cd5bb0c78057986b3a23db81c0025c41"
     },
     "ancillary": {
       "href": "https://noaadata.apps.nsidc.org/NOAA/G02202_V6/ancillary/G02202-ancillary-pss25-v06r00.nc",

@@ -49,6 +49,9 @@ from common import (CATALOG, DOI_URL, FILES, LANDING, POLES, PUBLIC_BASE,  # noq
                     UPSTREAM, UPSTREAM_COLLECTION, WORK, nav_links)
 from meta import ANCILLARY, FIRST_FULL_YEAR, POLE, SENSORS  # noqa: E402
 
+THUMBNAIL_SECTOR = {"north": "the Eurasian Arctic, Greenland Sea to Laptev Sea",
+                    "south": "the Weddell Sea and the Antarctic Peninsula"}
+
 SYNC = WORK / "sync.json"
 COG_TYPE = "image/tiff; application=geotiff; profile=cloud-optimized"
 NETCDF_TYPE = "application/x-netcdf"
@@ -316,13 +319,17 @@ def local_file_fields(path: Path, tracked: dict | None) -> dict:
 
 
 def overview_plan(pole: str, rows: list[dict]) -> dict[str, dict]:
-    """The three overview months per pole: latest month, latest and first minimum month."""
+    """The overviews per pole: latest month, latest and first minimum month, and their change."""
     monthly = sorted((r for r in rows if r["freq"] == "monthly"), key=lambda r: r["time"])
     mm = POLE[pole]["minimum_month"]
     minima = [r for r in monthly if day(r["time"]).month == mm]
     first = [r for r in minima if day(r["time"]).year == FIRST_FULL_YEAR]
     plan = {"latest": monthly[-1], "minimum-latest": minima[-1], "minimum-first": first[0]}
-    return {k: {"row": r, "label": day(r["time"]).strftime("%Y-%m")} for k, r in plan.items()}
+    out = {k: {"row": r, "label": day(r["time"]).strftime("%Y-%m")} for k, r in plan.items()}
+    # The change from the first to the newest minimum month (make_overview.py --since).
+    out["change"] = {"row": minima[-1], "base": first[0],
+                     "label": f"change-{out['minimum-first']['label']}-{out['minimum-latest']['label']}"}
+    return out
 
 
 STYLE_TEXT = {
@@ -332,10 +339,30 @@ STYLE_TEXT = {
     "minimum-first": ("{minlabel} {year}", "the monthly mean of {month}, the first full year's "
                       "{minlabel}, to compare with the newest one"),
 }
+STYLE_NAMES = {"latest": "latest-month", "minimum-latest": "minimum-latest",
+               "minimum-first": "minimum-first", "change": "minimum-change"}
+
+
+def change_months(label: str) -> tuple[str, str]:
+    """('September 1979', 'September 2026') from 'change-1979-09-2026-09'."""
+    parts = label.split("-")[1:]
+    a, b = (date(int(parts[i]), int(parts[i + 1]), 1) for i in (0, 2))
+    return (f"{calendar.month_name[a.month]} {a.year}", f"{calendar.month_name[b.month]} {b.year}")
 
 
 def style_doc(pole: str, key: str, label: str) -> tuple[str, dict, str]:
     p = POLE[pole]
+    url = f"{PUBLIC_BASE}/{pole}/overviews/{pole}-{label}.tif"
+    if key == "change":
+        first, latest = change_months(label)
+        title = f"{p['minimum_label']} ice change since {first[-4:]}"
+        desc = (f"Where the monthly mean of {first} and of {latest} had sea ice (15 % or more): "
+                "red where it was ice then and open water now, amber where it was open water then "
+                "and ice now, a pale class colour where it was ice in both and the open-water colour "
+                "where it was open in both; land, lakes and cells with no data in either month are "
+                "transparent. Needs maplibre-cog-protocol for the cog:// source.")
+        name = f"{p['region']} sea ice, {first} against {latest}"
+        return title, _style(url, name, desc), desc
     y, m = label.split("-")
     month = f"{calendar.month_name[int(m)]} {y}"
     title_t, desc_t = STYLE_TEXT[key]
@@ -344,10 +371,13 @@ def style_doc(pole: str, key: str, label: str) -> tuple[str, dict, str]:
             f"30-50, 50-70, 70-85, 85-95 and 95-100 %), {p['palette_note']}; land and lakes are "
             f"transparent. Shows {desc_t.format(month=month, minlabel=p['minimum_label'])}. "
             "Needs maplibre-cog-protocol for the cog:// source.")
-    url = f"{PUBLIC_BASE}/{pole}/overviews/{pole}-{label}.tif"
-    doc = {
+    return title, _style(url, f"{p['region']} sea ice concentration, {month}", desc), desc
+
+
+def _style(url: str, name: str, desc: str) -> dict:
+    return {
         "version": 8,
-        "name": f"{p['region']} sea ice concentration, {month}",
+        "name": name,
         "sources": {"concentration": {
             "type": "raster", "url": f"cog://{url}", "tileSize": 256, "maxzoom": 5,
             "attribution": "NOAA/NSIDC Sea Ice Concentration CDR v6, doi:10.7265/b18j-z797"}},
@@ -355,7 +385,6 @@ def style_doc(pole: str, key: str, label: str) -> tuple[str, dict, str]:
                     "paint": {"raster-resampling": "nearest"}}],
         "metadata": {"description": desc},
     }
-    return title, doc, desc
 
 
 def collection_doc(pole: str, rows: list[dict], items: list[dict], children: list[dict],
@@ -397,30 +426,40 @@ def collection_doc(pole: str, rows: list[dict], items: list[dict], children: lis
     style_assets = {}
     for i, (key, o) in enumerate(plan.items()):
         label = o["label"]
-        y, m = label.split("-")
-        month = f"{calendar.month_name[int(m)]} {y}"
         path = coll / "overviews" / f"{pole}-{label}.tif"
         prev = tracked_assets.get(f"overview-{key}")
         if prev and not prev["href"].endswith(f"{pole}-{label}.tif"):
             prev = None  # a new month: the tracked size and checksum describe the old file
-        start_m = date(int(y), int(m), 1)
+        grid = ("8-bit RGBA, Web Mercator at zoom 5 (4,892 m), nearest-neighbour from the 25 km "
+                "grid. Web Mercator stops at 85.05 degrees. Made by tools/make_overview.py")
+        if key == "change":
+            first, latest = change_months(label)
+            fy, fm, ly, lm = (int(v) for v in label.split("-")[1:])
+            title_a = f"Overview COG, ice change {first} to {latest}"
+            desc_a = (f"Ice (15 % or more) in {first} against {latest} in four classes (lost, "
+                      f"gained, ice in both, open in both) as {grid} from {o['base']['name']} "
+                      f"and {o['row']['name']}.")
+            start_m, end_m = date(fy, fm, 1), month_end(ly, lm)
+        else:
+            y, m = (int(v) for v in label.split("-"))
+            month = f"{calendar.month_name[m]} {y}"
+            title_a = f"Overview COG, {month}"
+            desc_a = (f"Monthly concentration of {month} in seven classes as {grid} "
+                      f"from {o['row']['name']}.")
+            start_m, end_m = date(y, m, 1), month_end(y, m)
         assets[f"overview-{key}"] = {
             "href": f"./overviews/{pole}-{label}.tif",
             "type": COG_TYPE,
             "roles": ["visual", "overview"],
-            "title": f"Overview COG, {month}",
-            "description": (f"Monthly concentration of {month} in seven classes as 8-bit RGBA, "
-                            "Web Mercator at zoom 5 (4,892 m), nearest-neighbour from the 25 km "
-                            "grid. Web Mercator stops at 85.05 degrees. Made by tools/make_overview.py "
-                            f"from {o['row']['name']}."),
+            "title": title_a,
+            "description": desc_a,
             "start_datetime": iso(start_m),
-            "end_datetime": iso(month_end(int(y), int(m)), end=True),
+            "end_datetime": iso(end_m, end=True),
             "proj:code": "EPSG:3857",
             **local_file_fields(path, prev),
         }
         title, sdoc, desc = style_doc(pole, key, label)
-        sname = {"latest": "latest-month", "minimum-latest": "minimum-latest",
-                 "minimum-first": "minimum-first"}[key]
+        sname = STYLE_NAMES[key]
         dump(coll / "styles" / f"{sname}.json", sdoc)
         style_assets[f"style-{sname}"] = {
             "href": f"./styles/{sname}.json",
@@ -436,7 +475,8 @@ def collection_doc(pole: str, rows: list[dict], items: list[dict], children: lis
         "type": "image/png",
         "roles": ["thumbnail"],
         "title": "Thumbnail",
-        "description": "The default style at the collection's full extent, over a basemap.",
+        "description": (f"The default style (the newest month) over {THUMBNAIL_SECTOR[pole]}, "
+                        "on Esri's World Dark Gray canvas."),
         **local_file_fields(coll / "thumbnail.png", tracked_assets.get("thumbnail")),
     }
     anc = ANCILLARY[pole]
@@ -519,6 +559,14 @@ def fetch(url: str, out: Path) -> None:
         out.write_bytes(r.read())
 
 
+def write_block(path: Path, block: str, start: str, end: str) -> None:
+    """Replace the generated block, from the start marker to the end marker, in a hand-written file."""
+    text = path.read_text()
+    a = text.index(start)
+    b = text.index(end, a) + len(end)
+    path.write_text(text[:a] + block + text[b:])
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--from-published", action="store_true",
@@ -530,6 +578,7 @@ def main() -> int:
     rows_all = pq.read_table(FILES).to_pylist()
     sync = json.loads(SYNC.read_text())
     updated = sync["synced"]
+    sensor_blocks = {}
     for pole in POLES:
         rows = [r for r in rows_all if r["pole"] == pole]
         sel_meta = json.loads(rows[-1]["meta"])[""]["zattrs"]
@@ -553,8 +602,14 @@ def main() -> int:
         dump(cpath, collection_doc(pole, rows, items, children, updated, source_updated,
                                    summaries, tracked))
         (CATALOG / pole / "README.md").write_text(docs.collection_readme(pole, summaries, items))
+        sensor_blocks[pole] = docs.root_sensor_block(items)
         print(f"{pole}: {len(items)} items, " + ", ".join(
             f"{f} {s['files']} files {s['first']}..{s['last']}" for f, s in summaries.items()))
+    # The root README holds one sensor table for both poles; it must be one table.
+    if len(set(sensor_blocks.values())) != 1:
+        raise SystemExit("the poles' sensor tables differ; give each collection README its own")
+    write_block(CATALOG / "README.md", sensor_blocks["north"],
+                "<!-- sensors:start", "<!-- sensors:end -->")
     root = json.loads((CATALOG / "catalog.json").read_text())
     root["updated"] = updated
     dump(CATALOG / "catalog.json", root)

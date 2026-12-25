@@ -1,0 +1,26 @@
+{
+  "version": 8,
+  "name": "Antarctic sea ice, February 1979 against February 2026",
+  "sources": {
+    "concentration": {
+      "type": "raster",
+      "url": "cog://https://data.source.coop/portolan-mirrors/nsidc-sea-ice/south/overviews/south-change-1979-02-2026-02.tif",
+      "tileSize": 256,
+      "maxzoom": 5,
+      "attribution": "NOAA/NSIDC Sea Ice Concentration CDR v6, doi:10.7265/b18j-z797"
+    }
+  },
+  "layers": [
+    {
+      "id": "concentration",
+      "type": "raster",
+      "source": "concentration",
+      "paint": {
+        "raster-resampling": "nearest"
+      }
+    }
+  ],
+  "metadata": {
+    "description": "Where the monthly mean of February 1979 and of February 2026 had sea ice (15 % or more): red where it was ice then and open water now, amber where it was open water then and ice now, a pale class colour where it was ice in both and the open-water colour where it was open in both; land, lakes and cells with no data in either month are transparent. Needs maplibre-cog-protocol for the cog:// source."
+  }
+}
