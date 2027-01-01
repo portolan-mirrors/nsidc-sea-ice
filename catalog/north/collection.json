@@ -9,7 +9,7 @@
   ],
   "id": "north",
   "title": "Sea ice concentration, Northern Hemisphere (NOAA/NSIDC CDR v6)",
-  "description": "Daily and monthly sea ice concentration for the Northern Hemisphere from NOAA/NSIDC's passive microwave Climate Data Record, version 6 ([G02202](https://nsidc.org/data/g02202/versions/6)), on the 25 km NSIDC Sea Ice Polar Stereographic North grid (EPSG:3411). The record runs from 1978-10-25 to 2026-12-25 (daily) and 1978-11 to 2026-11 (monthly). Two virtual Zarr stores (kerchunk references) open the whole daily or monthly record as one dataset and read each chunk from this mirror's byte-for-byte copies of NSIDC's NetCDF files; one item per calendar month links those files with their NSIDC MD5 checksums. Read [AGENTS.md](AGENTS.md) before querying.",
+  "description": "Daily and monthly sea ice concentration for the Northern Hemisphere from NOAA/NSIDC's passive microwave Climate Data Record, version 6 ([G02202](https://nsidc.org/data/g02202/versions/6)), on the 25 km NSIDC Sea Ice Polar Stereographic North grid (EPSG:3411). The record runs from 1978-10-25 to 2026-12-26 (daily) and 1978-11 to 2026-11 (monthly). Two virtual Zarr stores (kerchunk references) open the whole daily or monthly record as one dataset and read each chunk from this mirror's byte-for-byte copies of NSIDC's NetCDF files; one item per calendar month links those files with their NSIDC MD5 checksums. Read [AGENTS.md](AGENTS.md) before querying.",
   "keywords": [
     "sea ice",
     "sea ice concentration",
@@ -58,7 +58,7 @@
       "interval": [
         [
           "1978-10-25T00:00:00Z",
-          "2026-12-25T23:59:59Z"
+          "2026-12-26T23:59:59Z"
         ]
       ]
     }
@@ -96,8 +96,8 @@
   },
   "sci:doi": "10.7265/b18j-z797",
   "sci:citation": "Meier, W. N., Fetterer, F., Windnagel, A. K., Stewart, J. S. & Stafford, T. (2026). NOAA/NSIDC Climate Data Record of Passive Microwave Sea Ice Concentration. (G02202, Version 6). [Data Set]. Boulder, Colorado USA. National Snow and Ice Data Center. https://doi.org/10.7265/b18j-z797.",
-  "updated": "2026-12-31T21:02:38Z",
-  "nsidc:source_updated": "2026-12-31T12:58:00Z",
+  "updated": "2027-01-01T21:28:09Z",
+  "nsidc:source_updated": "2027-01-01T12:58:00Z",
   "assets": {
     "zarr-daily": {
       "href": "./references/daily.json",
@@ -106,8 +106,8 @@
         "data",
         "index"
       ],
-      "title": "Virtual Zarr store, daily (17592 NetCDFs, kerchunk references)",
-      "description": "Kerchunk version 1 reference file: one Zarr v2 dataset over every daily NetCDF of the Northern Hemisphere (1978-10-25 to 2026-12-25), dimensions (time, y, x) = (17592, 448, 304). Each chunk is a byte range in this mirror's byte-for-byte copy of NSIDC's file on data.source.coop, read by HTTP range request (CORS enabled, so browsers can read it too). Open it with xarray (engine='kerchunk') or fsspec's reference file system; see AGENTS.md.",
+      "title": "Virtual Zarr store, daily (17593 NetCDFs, kerchunk references)",
+      "description": "Kerchunk version 1 reference file: one Zarr v2 dataset over every daily NetCDF of the Northern Hemisphere (1978-10-25 to 2026-12-26), dimensions (time, y, x) = (17593, 448, 304). Each chunk is a byte range in this mirror's byte-for-byte copy of NSIDC's file on data.source.coop, read by HTTP range request (CORS enabled, so browsers can read it too). Open it with xarray (engine='kerchunk') or fsspec's reference file system; see AGENTS.md.",
       "nsidc:variables": [
         "cdr_seaice_conc",
         "cdr_seaice_conc_interp_spatial_flag",
@@ -115,8 +115,8 @@
         "cdr_seaice_conc_qa_flag",
         "cdr_seaice_conc_stdev"
       ],
-      "file:size": 10685980,
-      "file:checksum": "12202f172adca432182617208e7a63577d9cc26c60847a4222f2c11bbccdea685906"
+      "file:size": 10686589,
+      "file:checksum": "122050ab528ad06f7f38573b3410c785e8d3f0c6d0232f8042188fbc4ecb93e5114a"
     },
     "zarr-monthly": {
       "href": "./references/monthly.json",
@@ -143,8 +143,8 @@
       ],
       "title": "Item index (stac-geoparquet)",
       "description": "One row per item (pole and calendar month), with every NetCDF asset.",
-      "file:size": 880889,
-      "file:checksum": "122020f1c5712e786a542c04c215710da6ab6ac2e3471116de0fd9e81e0e8ec8b5aa"
+      "file:size": 880905,
+      "file:checksum": "12201d51bd3454b3c8720de35dce43644ef33c53e597e6d704f2e1e09ff73daf7c55"
     },
     "overview-latest": {
       "href": "./overviews/north-2026-11.tif",
